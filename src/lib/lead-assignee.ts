@@ -1,11 +1,24 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { LEAD_ASSIGNEE_ROLES } from "@/lib/lead-assignee-roles";
+import { getActiveAcademyId } from "@/lib/academy";
 
-/** True for an active Admin or Super Admin — see lead-assignee-roles.ts. */
+/**
+ * True for an active Super Admin, or an active account that is Admin in the
+ * academy being worked in — see lead-assignee-roles.ts. A Futsal lead cannot
+ * be handed to someone who is only an Admin in Football.
+ */
 export async function isLeadAssignee(userId: string): Promise<boolean> {
+  const academyId = await getActiveAcademyId();
   const user = await db.user.findFirst({
-    where: { id: userId, isActive: true, role: { name: { in: [...LEAD_ASSIGNEE_ROLES] } } },
+    where: {
+      id: userId,
+      isActive: true,
+      OR: [
+        { role: { name: "Super Admin" } },
+        ...(academyId ? [{ academyMemberships: { some: { academyId, role: { name: { in: [...LEAD_ASSIGNEE_ROLES] } } } } }] : []),
+      ],
+    },
     select: { id: true },
   });
   return !!user;

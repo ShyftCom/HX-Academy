@@ -1,3 +1,4 @@
+import { withoutAcademyScope } from "@/lib/academy-scope";
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 interface DaySchedule {
@@ -33,9 +34,12 @@ export async function getBlockedWindows(
   db: import("@/lib/db").DbClient,
   excludeMeetingId?: string
 ): Promise<BlockedWindow[]> {
-  const meetings = await db.meeting.findMany({
+  // Across academies: one person cannot take two calls at once, whichever
+  // academy booked them. Only times are read; nothing else leaves its academy.
+  const meetings = await withoutAcademyScope(() => db.meeting.findMany({
     where: { agentId, date, status: { not: "cancelled" }, ...(excludeMeetingId && { id: { not: excludeMeetingId } }) },
-  });
+    select: { time: true, durationMinutes: true },
+  }));
 
   return meetings.map((m) => {
     const start = timeToMinutes(m.time);

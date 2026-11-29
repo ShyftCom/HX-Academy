@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requireBackOfficeResponse, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 import { ensureLocationSchedule } from "@/lib/schedule";
 
@@ -10,10 +11,13 @@ export async function GET() {
   const { denied } = await requireBackOfficeResponse();
   if (denied) return denied;
 
+  // Relation counts run through Station/Programme, which the academy scope
+  // does not cover, so they name the academy themselves.
+  const inAcademy = { where: { academyId: (await getActiveAcademyId())! } };
   const stations = await db.station.findMany({
     orderBy: { createdAt: "asc" },
     include: {
-      _count: { select: { players: true, leads: true } },
+      _count: { select: { players: true, leads: inAcademy } },
     },
   });
 

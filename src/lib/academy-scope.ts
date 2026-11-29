@@ -25,8 +25,19 @@ import { Prisma, type PrismaClient } from "@prisma/client";
  * yields no permissions there, and every gated route refuses.
  */
 
-/** Models whose rows belong to one academy. Filled module by module (Futsal plan, phase 2). */
-export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([]);
+/**
+ * Models whose rows belong to one academy. Filled module by module (Futsal
+ * plan, phase 2); keep in step with ACADEMY_TABLES in
+ * scripts/apply-academy-migration.ts, which gives each one its column.
+ */
+export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([
+  // Wave A — CRM
+  "LeadStatus",
+  "Lead",
+  "LeadActivity",
+  "LeadNote",
+  "Meeting",
+]);
 
 export const ACADEMY_COOKIE = "hx_academy";
 
@@ -37,7 +48,15 @@ export class AcademyContextError extends Error {
   }
 }
 
-const store = new AsyncLocalStorage<{ academyId: string }>();
+type ScopeContext = { academyId: string } | { unscoped: true };
+
+// One store per process, not per module copy. Next bundles route handlers
+// separately, while the database client (and the extension closure that reads
+// this store) is shared through globalThis — so a module-level store set by
+// one bundle's runWithAcademy was invisible to a client created by another.
+const STORE_KEY = Symbol.for("hx.academy-scope.store");
+const globalStore = globalThis as unknown as { [STORE_KEY]?: AsyncLocalStorage<ScopeContext> };
+const store = (globalStore[STORE_KEY] ??= new AsyncLocalStorage<ScopeContext>());
 
 /**
  * Runs `fn` with `academyId` as the active academy for every query inside it.
@@ -48,6 +67,17 @@ const store = new AsyncLocalStorage<{ academyId: string }>();
  */
 export function runWithAcademy<T>(academyId: string, fn: () => T | Promise<T>): Promise<T> {
   return store.run({ academyId }, async () => await fn());
+}
+
+/**
+ * Runs `fn` across every academy: scoped models are neither filtered nor
+ * stamped inside it. For the few things that genuinely span academies — a
+ * person's busy slots (one agent cannot be in two meetings, whichever academy
+ * booked them), system jobs that walk every record. Creating a scoped record
+ * in here fails (no academy to stamp), by design.
+ */
+export function withoutAcademyScope<T>(fn: () => T | Promise<T>): Promise<T> {
+  return store.run({ unscoped: true }, async () => await fn());
 }
 
 // Academies change a handful of times in the life of the platform; a short
@@ -80,7 +110,7 @@ export function clearAcademyCache() {
  */
 export async function resolveAcademyId(base: AcademyReader): Promise<string | null> {
   const explicit = store.getStore();
-  if (explicit) return explicit.academyId;
+  if (explicit && "academyId" in explicit) return explicit.academyId;
 
   let slug: string | undefined;
   try {
@@ -129,6 +159,7 @@ export function academyScopeExtension(base: PrismaClient) {
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
           if (!ACADEMY_SCOPED_MODELS.has(model as Prisma.ModelName)) return query(args);
+          if (store.getStore() && "unscoped" in store.getStore()!) return query(args);
           const academyId = await resolveAcademyId(base);
           if (!academyId) throw new AcademyContextError(model);
           const a = { ...(args as AnyArgs) };

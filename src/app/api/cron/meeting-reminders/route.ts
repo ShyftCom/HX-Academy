@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { withoutAcademyScope } from "@/lib/academy-scope";
 import { sendEmail, buildReminderEmail } from "@/lib/email";
 
 // GET /api/cron/meeting-reminders
@@ -27,7 +28,9 @@ export async function GET(req: NextRequest) {
     new Date(targetTime.getTime() + 60 * 1000),
   ];
 
-  const meetings = await db.meeting.findMany({
+  // A system job with no staff member behind it: it reminds every academy's
+  // agents, so it reads and marks meetings across academies.
+  const meetings = await withoutAcademyScope(() => db.meeting.findMany({
     where: {
       date: todayDate,
       status: "scheduled",
@@ -36,7 +39,7 @@ export async function GET(req: NextRequest) {
     include: {
       agent: { select: { email: true, name: true } },
     },
-  });
+  }));
 
   const toRemind = meetings.filter((m) => {
     const [h, min] = m.time.split(":").map(Number);
@@ -58,7 +61,7 @@ export async function GET(req: NextRequest) {
     });
     try {
       await sendEmail(meeting.agent.email, subject, text);
-      await db.meeting.update({ where: { id: meeting.id }, data: { reminderSent: true } });
+      await withoutAcademyScope(() => db.meeting.update({ where: { id: meeting.id }, data: { reminderSent: true } }));
       results.push({ meetingId: meeting.id, sent: true });
     } catch {
       results.push({ meetingId: meeting.id, sent: false });

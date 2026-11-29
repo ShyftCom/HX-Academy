@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { defaultAcademyId, resolveAcademyId } from "@/lib/academy-scope";
 
-export { ACADEMY_COOKIE, runWithAcademy } from "@/lib/academy-scope";
+export { ACADEMY_COOKIE, runWithAcademy, withoutAcademyScope } from "@/lib/academy-scope";
 
 export type AcademySummary = { id: string; slug: string; name: string };
 

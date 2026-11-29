@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 function slugify(s: string) {
@@ -10,8 +11,11 @@ export async function GET() {
   const denied = await requirePermissionResponse(PERMISSIONS.WEBSITE_VIEW);
   if (denied) return denied;
 
+  // Relation counts run through Station/Programme, which the academy scope
+  // does not cover, so they name the academy themselves.
+  const inAcademy = { where: { academyId: (await getActiveAcademyId())! } };
   const programmes = await db.programme.findMany({
-    include: { category: true, _count: { select: { schedules: true, leads: true } } },
+    include: { category: true, _count: { select: { schedules: true, leads: inAcademy } } },
     orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
   });
   return NextResponse.json(programmes);

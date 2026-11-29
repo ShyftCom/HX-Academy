@@ -176,6 +176,13 @@ model Academy {
 
   members UserAcademy[]
 
+  // Academy-owned data (see ACADEMY_SCOPED_MODELS in src/lib/academy-scope.ts)
+  leadStatuses   LeadStatus[]
+  leads          Lead[]
+  leadActivities LeadActivity[]
+  leadNotes      LeadNote[]
+  meetings       Meeting[]
+
   @@map("academies")
 }
 
@@ -241,6 +248,9 @@ model AdConnector {
 
 model LeadStatus {
   id         String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId        String      @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy          Academy     @relation(fields: [academyId], references: [id])
   name       String
   color      String   @default("#6B7280")
   order      Int      @default(0)
@@ -251,11 +261,15 @@ model LeadStatus {
 
   leads Lead[]
 
+  @@index([academyId])
   @@map("lead_statuses")
 }
 
 model Lead {
   id               String      @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId        String      @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy          Academy     @relation(fields: [academyId], references: [id])
   fullName         String
   phone            String?
   email            String?
@@ -298,11 +312,15 @@ model Lead {
   programme   Programme? @relation(fields: [programmeId], references: [id])
   extraData   String? // JSON blob for form-specific extra fields, sibling to summerCampData
 
+  @@index([academyId])
   @@map("leads")
 }
 
 model LeadActivity {
   id              String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId        String      @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy          Academy     @relation(fields: [academyId], references: [id])
   leadId          String
   lead            Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
   actionType      String
@@ -316,6 +334,7 @@ model LeadActivity {
   @@index([leadId])
   @@index([performedById])
   @@index([createdAt])
+  @@index([academyId])
   @@map("lead_activities")
 }
 
@@ -726,6 +745,9 @@ model AgentAvailability {
 
 model Meeting {
   id              String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId        String      @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy          Academy     @relation(fields: [academyId], references: [id])
   leadId          String
   lead            Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
   agentId         String
@@ -748,11 +770,15 @@ model Meeting {
 
   @@index([agentId, date])
   @@index([date, time, reminderSent])
+  @@index([academyId])
   @@map("meetings")
 }
 
 model LeadNote {
   id            String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId        String      @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy          Academy     @relation(fields: [academyId], references: [id])
   leadId        String
   lead          Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
   content       String
@@ -762,6 +788,7 @@ model LeadNote {
   createdAt     DateTime @default(now())
 
   @@index([leadId])
+  @@index([academyId])
   @@map("lead_notes")
 }
 

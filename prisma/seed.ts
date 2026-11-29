@@ -341,12 +341,15 @@ async function main() {
     { name: "On Hold",       color: "#6B7280", order: 7, isDefault: false, isTerminal: false },
   ];
 
+  // The default pipeline belongs to the default academy. Another academy gets
+  // its own stages when it is created, not from this seed.
+  const pipelineAcademy = await db.academy.findFirst({ where: { isDefault: true }, orderBy: { sortOrder: "asc" } });
   for (const s of leadStatuses) {
     const id = s.name.toLowerCase().replace(/\s+/g, "-");
     await db.leadStatus.upsert({
       where: { id },
       update: { isTerminal: s.isTerminal },
-      create: { id, ...s },
+      create: { id, ...s, academyId: pipelineAcademy!.id },
     });
   }
   console.log("✅ Lead statuses created");

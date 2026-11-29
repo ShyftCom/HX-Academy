@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth, hashPassword } from "@/lib/auth";
 import { canAssignRole, getUserPermissions, hasPermission, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { setMembershipInActiveAcademy } from "@/lib/academy";
 
 /**
@@ -50,17 +51,26 @@ export async function GET(req: NextRequest) {
 
   const where: Record<string, unknown> = {};
   if (q) where.OR = [{ name: { contains: q } }, { email: { contains: q } }];
-  // Every active staff account, whatever its role — e.g. "Payé par" on a
-  // charge. Excludes the Player role, which parent logins hold.
+  // Both filters answer "who works in this academy": a member of the active
+  // academy (in one of `roles`, when given), or a Super Admin, who works in
+  // every academy. Player logins (parents) are never members.
+  const academyId = await getActiveAcademyId();
+  const and: Record<string, unknown>[] = [];
+  // Every active staff account, whatever its role — e.g. "Payé par" on a charge.
   if (searchParams.get("backOffice") === "true") {
     where.isActive = true;
-    where.role = { name: { not: "Player" } };
+    and.push({ OR: [{ role: { name: "Super Admin" } }, { academyMemberships: { some: { academyId: academyId ?? undefined } } }] });
   }
   if (rolesParam) {
     const roleNames = rolesParam.split(",").map((r) => r.trim());
-    where.role = { name: { in: roleNames } };
     where.isActive = true;
+    and.push({ OR: [
+      ...(roleNames.includes("Super Admin") ? [{ role: { name: "Super Admin" } }] : []),
+      { academyMemberships: { some: { academyId: academyId ?? undefined, role: { name: { in: roleNames } } } } },
+    ] });
   }
+  // AND, not OR: the name/email search above already uses `where.OR`.
+  if (and.length) where.AND = and;
 
   // `omit` on the full read rather than a hand-written field list, so a column
   // added to User later is included automatically and only `password` stays

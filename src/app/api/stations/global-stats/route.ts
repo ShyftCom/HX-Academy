@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { getUserPermissions, holds, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 import { auth } from "@/lib/auth";
 
@@ -13,11 +14,14 @@ export async function GET() {
   const weekStart = new Date(now);
   weekStart.setDate(now.getDate() - now.getDay());
 
+  // Relation counts run through Station/Programme, which the academy scope
+  // does not cover, so they name the academy themselves.
+  const inAcademy = { where: { academyId: (await getActiveAcademyId())! } };
   const [stations, totalPlayers, totalRevenue, totalLeads, totalMeetings] = await Promise.all([
     db.station.findMany({
       where: { status: "active" },
       include: {
-        _count: { select: { players: true, leads: true, meetings: true } },
+        _count: { select: { players: true, leads: inAcademy, meetings: inAcademy } },
       },
     }),
     db.player.count(),

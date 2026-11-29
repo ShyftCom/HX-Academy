@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requireBackOfficeResponse, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -10,11 +11,14 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (denied) return denied;
   const { id } = await params;
 
+  // Relation counts run through Station/Programme, which the academy scope
+  // does not cover, so they name the academy themselves.
+  const inAcademy = { where: { academyId: (await getActiveAcademyId())! } };
   const station = await db.station.findUnique({
     where: { id },
     include: {
       stationStaff: { include: { user: { select: { id: true, name: true, email: true } } } },
-      _count: { select: { players: true, leads: true, meetings: true } },
+      _count: { select: { players: true, leads: inAcademy, meetings: inAcademy } },
     },
   });
   if (!station) return NextResponse.json({ error: "Not found" }, { status: 404 });
