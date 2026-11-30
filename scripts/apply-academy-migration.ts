@@ -57,6 +57,15 @@ BEGIN
     RETURNING id INTO default_id;
   END IF;
 ${perTable}
+
+  -- Wave C: a staff profile is per academy, not per user. db push refuses to
+  -- add a unique index to a populated table without --accept-data-loss, so
+  -- it is created here (one profile per user so far: no duplicates possible)
+  -- under the name Prisma expects, and the old per-user index is dropped.
+  IF to_regclass('public.staff_profiles') IS NOT NULL THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "staff_profiles_academyId_userId_key" ON "staff_profiles" ("academyId", "userId");
+    DROP INDEX IF EXISTS "staff_profiles_userId_key";
+  END IF;
 END $$;`;
 }
 

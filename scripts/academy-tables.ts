@@ -23,4 +23,11 @@ export const ACADEMY_TABLES = [
   "summer_camp_players",
   "summer_camp_documents",
   "summer_camp_plans",
+  // Wave C — finance and HR
+  "charge_categories",
+  "charges",
+  "staff_profiles",
+  "attendance",
+  "leave_requests",
+  "payroll",
 ];

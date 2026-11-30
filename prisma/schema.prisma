@@ -49,7 +49,7 @@ model User {
   reviewReplies Review[] @relation("ReviewReplyBy")
 
   // HRM
-  staffProfile        StaffProfile?
+  staffProfiles       StaffProfile[]
   recordedAttendances Attendance[]   @relation("AttendanceRecorder")
   approvedLeaves      LeaveRequest[] @relation("LeaveApprover")
   paidPayrolls        Payroll[]      @relation("PayrollPaidBy")
@@ -197,6 +197,14 @@ model Academy {
   summerCampPlayers SummerCampPlayer[]
   summerCampDocuments SummerCampDocument[]
   summerCampPlans SummerCampPlan[]
+
+  // Wave C — finance and HR
+  chargeCategories ChargeCategory[]
+  charges Charge[]
+  staffProfiles StaffProfile[]
+  attendances Attendance[]
+  leaveRequests LeaveRequest[]
+  payrolls Payroll[]
 
   @@map("academies")
 }
@@ -1116,6 +1124,9 @@ model AffiliateWithdrawal {
 
 model ChargeCategory {
   id        String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   name      String
   stationId String?
   station   Station? @relation(fields: [stationId], references: [id])
@@ -1124,11 +1135,15 @@ model ChargeCategory {
 
   charges Charge[]
 
+  @@index([academyId])
   @@map("charge_categories")
 }
 
 model Charge {
   id            String          @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   stationId     String?
   station       Station?        @relation(fields: [stationId], references: [id])
   categoryId    String?
@@ -1153,6 +1168,7 @@ model Charge {
   staff         StaffProfile?   @relation(fields: [staffId], references: [id])
   createdAt     DateTime        @default(now())
 
+  @@index([academyId])
   @@map("charges")
 }
 
@@ -1160,7 +1176,11 @@ model Charge {
 
 model StaffProfile {
   id          String    @id @default(cuid())
-  userId      String    @unique
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
+  // One employee record per academy: someone working for both academies has two.
+  userId      String
   user        User      @relation(fields: [userId], references: [id])
   stationId   String?
   station     Station?  @relation(fields: [stationId], references: [id])
@@ -1179,11 +1199,16 @@ model StaffProfile {
   payrolls      Payroll[]
   charges       Charge[]
 
+  @@unique([academyId, userId])
+  @@index([academyId])
   @@map("staff_profiles")
 }
 
 model Attendance {
   id           String       @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   staffId      String
   staff        StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
   date         DateTime
@@ -1195,11 +1220,15 @@ model Attendance {
   recordedBy   User?        @relation("AttendanceRecorder", fields: [recordedById], references: [id])
 
   @@unique([staffId, date])
+  @@index([academyId])
   @@map("attendance")
 }
 
 model LeaveRequest {
   id           String       @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   staffId      String
   staff        StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
   leaveType    String
@@ -1212,11 +1241,15 @@ model LeaveRequest {
   approvedBy   User?        @relation("LeaveApprover", fields: [approvedById], references: [id])
   createdAt    DateTime     @default(now())
 
+  @@index([academyId])
   @@map("leave_requests")
 }
 
 model Payroll {
   id                String       @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   staffId           String
   staff             StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
   stationId         String?
@@ -1235,6 +1268,7 @@ model Payroll {
   notes             String?
 
   @@unique([staffId, month, year])
+  @@index([academyId])
   @@map("payroll")
 }
 

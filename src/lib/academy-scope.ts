@@ -52,6 +52,13 @@ export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([
   "SummerCampPlayer",
   "SummerCampDocument",
   "SummerCampPlan",
+  // Wave C — finance and HR
+  "ChargeCategory",
+  "Charge",
+  "StaffProfile",
+  "Attendance",
+  "LeaveRequest",
+  "Payroll",
 ]);
 
 type ScopedModel = Prisma.ModelName;
@@ -115,6 +122,28 @@ export const ACADEMY_REFERENCES: Partial<Record<ScopedModel, AcademyReference[]>
     { field: "playerId", relation: "player", target: "SummerCampPlayer" },
   ],
   SummerCampPlan: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  // Wave C — finance and HR
+  ChargeCategory: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  Charge: [
+    { field: "stationId", relation: "station", target: "Station" },
+    { field: "categoryId", relation: "category", target: "ChargeCategory" },
+    { field: "staffId", relation: "staff", target: "StaffProfile" },
+  ],
+  StaffProfile: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  Attendance: [
+    { field: "staffId", relation: "staff", target: "StaffProfile" },
+  ],
+  LeaveRequest: [
+    { field: "staffId", relation: "staff", target: "StaffProfile" },
+  ],
+  Payroll: [
+    { field: "staffId", relation: "staff", target: "StaffProfile" },
     { field: "stationId", relation: "station", target: "Station" },
   ],
 };

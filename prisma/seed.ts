@@ -1336,9 +1336,12 @@ async function main() {
     { name: "Coaching", color: "#F97316", isGlobal: true },
     { name: "Other", color: "#6B7280", isGlobal: true },
   ];
+  // The default categories belong to the default academy ("Salaries" is what
+  // payroll files salary charges under); another academy gets its own copy.
+  const chargesAcademy = (await db.academy.findFirst({ where: { isDefault: true }, orderBy: { sortOrder: "asc" } }))!;
   for (const c of chargeCategoriesData) {
-    const existing = await db.chargeCategory.findFirst({ where: { name: c.name, stationId: null } });
-    if (!existing) await db.chargeCategory.create({ data: c });
+    const existing = await db.chargeCategory.findFirst({ where: { name: c.name, stationId: null, academyId: chargesAcademy.id } });
+    if (!existing) await db.chargeCategory.create({ data: { ...c, academyId: chargesAcademy.id } });
   }
   console.log("✅ Charge categories created");
 
