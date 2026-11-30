@@ -20,21 +20,10 @@
  */
 import { Client } from "pg";
 import dotenv from "dotenv";
+import { ACADEMY_TABLES } from "./academy-tables";
 
 dotenv.config();
 
-/**
- * Physical table names (@@map) of the academy-owned models. Grows wave by
- * wave; keep in step with ACADEMY_SCOPED_MODELS.
- */
-export const ACADEMY_TABLES = [
-  // Wave A — CRM
-  "lead_statuses",
-  "leads",
-  "lead_activities",
-  "lead_notes",
-  "meetings",
-];
 
 /** Mirrors isLocalPostgresUrl() in src/lib/db.ts; inlined so this runs before the schema is in sync. */
 function isLocalPostgresUrl(url: string): boolean {

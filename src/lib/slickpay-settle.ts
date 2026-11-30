@@ -13,6 +13,7 @@
  * two of these landing at once.
  */
 import { db } from "@/lib/db";
+import { academyAdminIds } from "@/lib/academy";
 import {
   getSlickPayConfig,
   getInvoice,
@@ -61,10 +62,8 @@ export type SettleOutcome =
  * "amount_mismatch", or the one that wins activatePayment()'s race.
  */
 async function notifyAdmins(title: string, message: string): Promise<void> {
-  const admins = await db.user.findMany({
-    where: { role: { name: { in: ["Admin", "Super Admin"] } } },
-    select: { id: true },
-  });
+  // The admins of the payment's academy (the active one — see Phase 3 for the webhook).
+  const admins = (await academyAdminIds()).map((id) => ({ id }));
   for (const admin of admins) {
     await createNotification({
       userId: admin.id,

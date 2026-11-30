@@ -28,7 +28,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 /**
  * Models whose rows belong to one academy. Filled module by module (Futsal
  * plan, phase 2); keep in step with ACADEMY_TABLES in
- * scripts/apply-academy-migration.ts, which gives each one its column.
+ * scripts/academy-tables.ts, which gives each one its column on deploy, and
+ * with ACADEMY_REFERENCES below (`npm run check:academy-scope` verifies both).
  */
 export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([
   // Wave A — CRM
@@ -37,7 +38,86 @@ export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([
   "LeadActivity",
   "LeadNote",
   "Meeting",
+  // Wave B — academy, revenue, venues, summer camp
+  "Station",
+  "StationStaff",
+  "Player",
+  "SubscriptionPlan",
+  "Subscription",
+  "Payment",
+  "PaymentProofFile",
+  "LocationSchedule",
+  "ScheduleSlot",
+  "SummerCampSession",
+  "SummerCampPlayer",
+  "SummerCampDocument",
+  "SummerCampPlan",
 ]);
+
+type ScopedModel = Prisma.ModelName;
+export type AcademyReference = { field: string; relation: string; target: ScopedModel };
+
+/**
+ * Every foreign key from one academy-owned model to another. The extension
+ * stamps a new row with the active academy, but a foreign key is just an id:
+ * without this, a Futsal subscription could name a Football player. On every
+ * write the referenced ids are checked to belong to the active academy, and
+ * the write is refused otherwise. The build fails if a link between two
+ * scoped models is missing here (scripts/check-academy-scope.ts).
+ */
+export const ACADEMY_REFERENCES: Partial<Record<ScopedModel, AcademyReference[]>> = {
+  Lead: [
+    { field: "statusId", relation: "status", target: "LeadStatus" },
+    { field: "stationId", relation: "station", target: "Station" },
+    { field: "selectedPlanId", relation: "selectedPlan", target: "SubscriptionPlan" },
+  ],
+  LeadActivity: [
+    { field: "leadId", relation: "lead", target: "Lead" },
+  ],
+  LeadNote: [
+    { field: "leadId", relation: "lead", target: "Lead" },
+  ],
+  Meeting: [
+    { field: "leadId", relation: "lead", target: "Lead" },
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  StationStaff: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  Player: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  Subscription: [
+    { field: "playerId", relation: "player", target: "Player" },
+    { field: "planId", relation: "plan", target: "SubscriptionPlan" },
+  ],
+  Payment: [
+    { field: "playerId", relation: "player", target: "Player" },
+    { field: "subscriptionId", relation: "subscription", target: "Subscription" },
+    { field: "planId", relation: "plan", target: "SubscriptionPlan" },
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  LocationSchedule: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  ScheduleSlot: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  SummerCampSession: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  SummerCampPlayer: [
+    { field: "leadId", relation: "lead", target: "Lead" },
+    { field: "sessionId", relation: "session", target: "SummerCampSession" },
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  SummerCampDocument: [
+    { field: "playerId", relation: "player", target: "SummerCampPlayer" },
+  ],
+  SummerCampPlan: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+};
 
 export const ACADEMY_COOKIE = "hx_academy";
 
@@ -139,6 +219,52 @@ function stamp(data: unknown, academyId: string): unknown {
   return data;
 }
 
+export class AcademyReferenceError extends Error {
+  constructor(model: string, field: string) {
+    super(`${model}.${field} names a record outside the active academy.`);
+    this.name = "AcademyReferenceError";
+  }
+}
+
+/** The ids a write's `data` points at through `ref`: the scalar, or `{ relation: { connect: { id } } }`. */
+function referencedIds(data: unknown, ref: AcademyReference): string[] {
+  const rows = Array.isArray(data) ? data : [data];
+  const ids: string[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const r = row as Record<string, unknown>;
+    const scalar = r[ref.field];
+    if (typeof scalar === "string") ids.push(scalar);
+    else if (scalar && typeof scalar === "object" && typeof (scalar as { set?: unknown }).set === "string") ids.push((scalar as { set: string }).set);
+    const connect = (r[ref.relation] as { connect?: { id?: unknown } } | undefined)?.connect;
+    if (connect && typeof connect.id === "string") ids.push(connect.id);
+  }
+  return [...new Set(ids)];
+}
+
+type Counter = { count(args: { where: { id: { in: string[] }; academyId: { not: string } } }): Promise<number> };
+
+/**
+ * Refuses a write whose foreign keys name another academy's records.
+ *
+ * It asks "does any of these ids belong to a different academy?" rather than
+ * "are they all in this one?": the check runs on the base client, outside any
+ * interactive transaction, so a row created earlier in the same transaction
+ * (a new station's location schedule) is not visible to it yet. Such a row
+ * was stamped with this academy; an id that exists nowhere is rejected by the
+ * database's own foreign key.
+ */
+async function assertReferencesInAcademy(base: unknown, model: ScopedModel, data: unknown, academyId: string) {
+  for (const ref of ACADEMY_REFERENCES[model] ?? []) {
+    const ids = referencedIds(data, ref);
+    if (!ids.length) continue;
+    const delegate = (base as Record<string, Counter>)[ref.target.charAt(0).toLowerCase() + ref.target.slice(1)];
+    if ((await delegate.count({ where: { id: { in: ids }, academyId: { not: academyId } } })) > 0) {
+      throw new AcademyReferenceError(model, ref.field);
+    }
+  }
+}
+
 function withoutAcademy(data: unknown): unknown {
   if (!data || typeof data !== "object" || Array.isArray(data)) return data;
   const rest = { ...(data as Record<string, unknown>) };
@@ -163,6 +289,13 @@ export function academyScopeExtension(base: PrismaClient) {
           const academyId = await resolveAcademyId(base);
           if (!academyId) throw new AcademyContextError(model);
           const a = { ...(args as AnyArgs) };
+          // Foreign keys must stay inside the academy too (see ACADEMY_REFERENCES).
+          if (operation === "upsert") {
+            await assertReferencesInAcademy(base, model as ScopedModel, a.create, academyId);
+            await assertReferencesInAcademy(base, model as ScopedModel, a.update, academyId);
+          } else if (operation.startsWith("create") || operation.startsWith("update")) {
+            await assertReferencesInAcademy(base, model as ScopedModel, a.data, academyId);
+          }
           switch (operation) {
             case "create":
               a.data = stamp(a.data, academyId);

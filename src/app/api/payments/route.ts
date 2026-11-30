@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { resolveOwnPlayer } from "@/lib/active-player";
 import { db } from "@/lib/db";
+import { academyAdminIds } from "@/lib/academy";
 import { logActivity, createNotification } from "@/lib/activity";
 import { hasPermission, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
@@ -156,10 +157,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Notify admins of new payment
-    const adminUsers = await db.user.findMany({
-      where: { role: { name: { in: ["Admin", "Super Admin"] } } },
-      select: { id: true },
-    });
+    const adminUsers = (await academyAdminIds()).map((id) => ({ id }));
     for (const admin of adminUsers) {
       await createNotification({
         userId: admin.id,

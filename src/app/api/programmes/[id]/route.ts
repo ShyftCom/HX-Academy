@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -7,11 +8,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (denied) return denied;
 
   const { id } = await params;
+  // Programmes are shared website content; their schedule slots are not —
+  // each academy edits only its own locations' slots.
+  const academyId = (await getActiveAcademyId())!;
   const programme = await db.programme.findUnique({
     where: { id },
     include: {
       category: true,
-      schedules: { orderBy: { order: "asc" }, include: { station: true, coach: true } },
+      schedules: { where: { academyId }, orderBy: { order: "asc" }, include: { station: true, coach: true } },
       venues: { include: { venue: true }, orderBy: { order: "asc" } },
       coaches: { include: { coach: true }, orderBy: { order: "asc" } },
       faqs: { orderBy: { order: "asc" } },

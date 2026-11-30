@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && tsx scripts/apply-schedule-migration.ts && tsx scripts/apply-academy-migration.ts && prisma db push && npm run seed && npm run backfill:i18n-content && tsx scripts/generate-mcp-catalog.ts && next build",
+    "build": "prisma generate && tsx scripts/check-academy-scope.ts && tsx scripts/apply-schedule-migration.ts && tsx scripts/apply-academy-migration.ts && prisma db push && npm run seed && npm run backfill:i18n-content && tsx scripts/generate-mcp-catalog.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "check:i18n": "node scripts/check-translations.js",
@@ -12,6 +12,7 @@
     "db:push": "prisma db push",
     "db:migrate:schedule": "tsx scripts/apply-schedule-migration.ts",
     "db:migrate:academy": "tsx scripts/apply-academy-migration.ts",
+    "check:academy-scope": "tsx scripts/check-academy-scope.ts",
     "db:studio": "prisma studio",
     "audit:i18n-content": "tsx scripts/audit-untranslated.ts",
     "backfill:i18n-content": "tsx scripts/backfill-translations.ts",

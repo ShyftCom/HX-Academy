@@ -395,9 +395,11 @@ async function main() {
     { name: "Annual", description: "Full year membership — best value!", duration: 1, durationType: "year", price: 30000, color: "#8B5CF6" },
   ];
 
+  // Default plans belong to the default academy; another academy sets its own.
+  const plansAcademy = (await db.academy.findFirst({ where: { isDefault: true }, orderBy: { sortOrder: "asc" } }))!;
   for (const p of plans) {
-    const existing = await db.subscriptionPlan.findFirst({ where: { name: p.name } });
-    if (!existing) await db.subscriptionPlan.create({ data: p });
+    const existing = await db.subscriptionPlan.findFirst({ where: { name: p.name, academyId: plansAcademy.id } });
+    if (!existing) await db.subscriptionPlan.create({ data: { ...p, academyId: plansAcademy.id } });
   }
   console.log("✅ Subscription plans created");
 
@@ -712,7 +714,7 @@ async function main() {
 
     if (existingStations.length === 0) {
       for (const v of venueSeed) {
-        venues[v.slug] = await db.station.create({ data: { ...v, status: "active" } });
+        venues[v.slug] = await db.station.create({ data: { ...v, status: "active", academyId: plansAcademy.id } });
       }
       console.log("✅ Demo venues created (database had no stations)");
     } else {
@@ -798,6 +800,8 @@ async function main() {
         if (!stationId) continue;
         await db.scheduleSlot.create({
           data: {
+            // A slot belongs to its location's academy.
+            academyId: (await db.station.findUnique({ where: { id: stationId }, select: { academyId: true } }))!.academyId,
             stationId, programmeId: programme.id, ageGroup, minAge, maxAge, sessionName,
             ageGroupFr: SLOT_LABELS[ageGroup]?.fr, ageGroupAr: SLOT_LABELS[ageGroup]?.ar,
             sessionNameFr: SLOT_LABELS[sessionName]?.fr, sessionNameAr: SLOT_LABELS[sessionName]?.ar,
@@ -851,6 +855,8 @@ async function main() {
       if (campStationId) {
         await db.scheduleSlot.create({
           data: {
+            // A slot belongs to its location's academy.
+            academyId: (await db.station.findUnique({ where: { id: campStationId }, select: { academyId: true } }))!.academyId,
             stationId: campStationId, programmeId: programme.id, ageGroup: "All ages", minAge: 6, maxAge: 16,
             ageGroupFr: SLOT_LABELS["All ages"].fr, ageGroupAr: SLOT_LABELS["All ages"].ar,
             sessionName: "Full day camp", sessionNameFr: SLOT_LABELS["Full day camp"].fr, sessionNameAr: SLOT_LABELS["Full day camp"].ar,
@@ -1348,9 +1354,9 @@ async function main() {
   // POST /api/stations; this backstops stations created any other way, including
   // by an earlier version of this seed. Deliberately outside SEED_DEMO_CONTENT —
   // it provisions real locations, not demo ones.
-  const stationsNeedingSchedule = await db.station.findMany({ where: { locationSchedule: null }, select: { id: true } });
+  const stationsNeedingSchedule = await db.station.findMany({ where: { locationSchedule: null }, select: { id: true, academyId: true } });
   for (const station of stationsNeedingSchedule) {
-    await db.locationSchedule.create({ data: { stationId: station.id } });
+    await db.locationSchedule.create({ data: { stationId: station.id, academyId: station.academyId } });
   }
   console.log(`✅ Location schedules provisioned (${stationsNeedingSchedule.length} new)`);
 

@@ -9,6 +9,7 @@
  *   npx tsx scripts/audit-untranslated.ts
  */
 import dotenv from "dotenv";
+import { withoutAcademyScope } from "../src/lib/academy-scope";
 dotenv.config();
 
 // Imported inside main(), not at the top: ES module imports are hoisted, so a
@@ -136,4 +137,6 @@ async function main() {
   await db.$disconnect();
 }
 
-main();
+// Content of every academy: a script has no staff member's academy to work
+// in, and the scoped client refuses academy-owned queries without one.
+withoutAcademyScope(main);

@@ -167,4 +167,14 @@ async function main() {
   console.log("");
 }
 
-main().catch((e) => { console.error("\nself-test failed:", e); process.exit(1); });
+// The test player and payment it creates belong to one academy; use the
+// default one (Football), which is where SlickPay payments land today.
+async function inDefaultAcademy() {
+  const { db } = await import("@/lib/db");
+  const { runWithAcademy } = await import("@/lib/academy-scope");
+  const academy = await db.academy.findFirst({ where: { isDefault: true }, orderBy: { sortOrder: "asc" } });
+  if (!academy) throw new Error("No default academy — run the seed first.");
+  return runWithAcademy(academy.id, main);
+}
+
+inDefaultAcademy().catch((e) => { console.error("\nself-test failed:", e); process.exit(1); });

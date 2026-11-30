@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { academyAdminIds } from "@/lib/academy";
 import { createNotification } from "@/lib/activity";
 
 export async function POST(req: NextRequest) {
@@ -43,10 +44,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Notify admins
-    const admins = await db.user.findMany({
-      where: { role: { name: { in: ["Admin", "Super Admin"] } } },
-      select: { id: true },
-    });
+    const admins = (await academyAdminIds()).map((id) => ({ id }));
     for (const admin of admins) {
       await createNotification({
         userId: admin.id,

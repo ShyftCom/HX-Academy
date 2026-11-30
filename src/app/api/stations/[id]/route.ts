@@ -32,6 +32,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (denied) return denied;
   const { id } = await params;
   const body = await req.json();
+  // Another academy's station is simply not found here (academy scope).
+  if (!(await db.station.findUnique({ where: { id }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   const station = await db.station.update({
     where: { id },
@@ -76,6 +80,9 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   const denied = await requirePermissionResponse(PERMISSIONS.STATIONS_VIEW);
   if (denied) return denied;
   const { id } = await params;
+  if (!(await db.station.findUnique({ where: { id }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   await db.station.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }

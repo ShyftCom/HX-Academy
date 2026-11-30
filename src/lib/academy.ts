@@ -62,3 +62,23 @@ export async function setMembershipInActiveAcademy(userId: string, roleId: strin
     create: { userId, academyId, roleId },
   });
 }
+
+/**
+ * Who gets "new payment / order / registration" notifications: active Super
+ * Admins, and active Admins of the academy the work belongs to (the active
+ * one). A Futsal payment does not notify an admin who only works in Football.
+ */
+export async function academyAdminIds(): Promise<string[]> {
+  const academyId = await getActiveAcademyId();
+  const users = await db.user.findMany({
+    where: {
+      isActive: true,
+      OR: [
+        { role: { name: "Super Admin" } },
+        ...(academyId ? [{ academyMemberships: { some: { academyId, role: { name: { in: ["Admin", "Super Admin"] } } } } }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  return users.map((u) => u.id);
+}

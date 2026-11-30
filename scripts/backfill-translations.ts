@@ -23,6 +23,7 @@
  *   npx tsx scripts/backfill-translations.ts
  */
 import dotenv from "dotenv";
+import { withoutAcademyScope } from "../src/lib/academy-scope";
 dotenv.config();
 
 const DRY = process.argv.includes("--dry-run");
@@ -917,7 +918,9 @@ async function main() {
 // Content translations must never be what breaks a deploy: the site renders
 // (in French, via the ar -> fr fallback) whether or not this succeeds. Failures
 // are logged loudly and the build carries on.
-main().catch((error) => {
+// Content of every academy: a script has no staff member's academy to work
+// in, and the scoped client refuses academy-owned queries without one.
+withoutAcademyScope(main).catch((error) => {
   console.error("⚠️  translation backfill failed — continuing:", error);
   process.exit(0);
 });

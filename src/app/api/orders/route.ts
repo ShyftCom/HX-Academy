@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { getActivePlayer } from "@/lib/active-player";
 import { db } from "@/lib/db";
+import { academyAdminIds } from "@/lib/academy";
 import { generateOrderNumber } from "@/lib/utils";
 import { logActivity as log, createNotification } from "@/lib/activity";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Notify admins
-    const admins = await db.user.findMany({ where: { role: { name: { in: ["Admin", "Super Admin"] } } }, select: { id: true } });
+    const admins = (await academyAdminIds()).map((id) => ({ id }));
     for (const admin of admins) {
       await createNotification({
         userId: admin.id,

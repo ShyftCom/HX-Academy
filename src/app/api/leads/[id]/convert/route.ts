@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, hashPassword } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 import { logActivity, createNotification } from "@/lib/activity";
 import { logLeadActivity } from "@/lib/lead-activity";
@@ -105,7 +106,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const playerRole = await db.role.findFirst({ where: { name: "Player" } });
 
-    let user = await db.user.findUnique({ where: { email }, include: { players: { select: { id: true, fullName: true } }, role: true } });
+    // A parent's children in this academy only: a sibling enrolled in the
+    // other academy is that academy's player, not a match for this lead.
+    const academyId = (await getActiveAcademyId())!;
+    let user = await db.user.findUnique({ where: { email }, include: { players: { where: { academyId }, select: { id: true, fullName: true } }, role: true } });
 
     // A staff or admin login must not be quietly repurposed — and its
     // password certainly must not be reset by converting a lead.
@@ -136,7 +140,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       user = await db.user.update({
         where: { id: user.id },
         data: { name: lead.fullName, password: await hashPassword(plainPassword!), roleId: playerRole?.id ?? user.roleId, isActive: true },
-        include: { players: { select: { id: true, fullName: true } }, role: true },
+        include: { players: { where: { academyId }, select: { id: true, fullName: true } }, role: true },
       });
     } else {
       user = await db.user.create({
@@ -147,7 +151,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           roleId: playerRole?.id ?? null,
           isActive: true,
         },
-        include: { players: { select: { id: true, fullName: true } }, role: true },
+        include: { players: { where: { academyId }, select: { id: true, fullName: true } }, role: true },
       });
     }
 
