@@ -39,6 +39,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const body = await req.json();
     const prevTicket = await db.ticket.findUnique({ where: { id }, select: { assignedToId: true, title: true } });
+    // Another academy's ticket is not found here (academy scope).
+    if (!prevTicket) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     const updated = await db.ticket.update({
       where: { id },
@@ -81,6 +83,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   if ((session.user as any).isPlayer) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await params;
+  if (!(await db.ticket.findUnique({ where: { id }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     await db.ticket.delete({ where: { id } });
     return NextResponse.json({ success: true });

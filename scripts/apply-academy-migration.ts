@@ -66,6 +66,11 @@ ${perTable}
     CREATE UNIQUE INDEX IF NOT EXISTS "staff_profiles_academyId_userId_key" ON "staff_profiles" ("academyId", "userId");
     DROP INDEX IF EXISTS "staff_profiles_userId_key";
   END IF;
+  -- Wave D: likewise, one affiliate account per user per academy.
+  IF to_regclass('public.affiliates') IS NOT NULL THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS "affiliates_academyId_userId_key" ON "affiliates" ("academyId", "userId");
+    DROP INDEX IF EXISTS "affiliates_userId_key";
+  END IF;
 END $$;`;
 }
 

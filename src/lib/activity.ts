@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 
 interface LogActivityParams {
   userId?: string | null;
@@ -54,6 +55,9 @@ export async function createNotification({
   try {
     await db.notification.create({
       data: {
+        // Notifications follow the person across academies; this records which
+        // academy the event belongs to.
+        academyId: await getActiveAcademyId(),
         userId: userId ?? null,
         playerId: playerId ?? null,
         title,

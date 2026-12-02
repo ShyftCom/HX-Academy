@@ -59,6 +59,20 @@ export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([
   "Attendance",
   "LeaveRequest",
   "Payroll",
+  // Wave D — orders, affiliates, tickets, logs, application data
+  "Order",
+  "OrderItem",
+  "WebsiteOrder",
+  "WebsiteOrderItem",
+  "Affiliate",
+  "AffiliateReferral",
+  "AffiliateEarning",
+  "AffiliateWithdrawal",
+  "Ticket",
+  "TicketComment",
+  "ActivityLog",
+  "ApplicationFile",
+  "SurveyAnswer",
 ]);
 
 type ScopedModel = Prisma.ModelName;
@@ -145,6 +159,46 @@ export const ACADEMY_REFERENCES: Partial<Record<ScopedModel, AcademyReference[]>
   Payroll: [
     { field: "staffId", relation: "staff", target: "StaffProfile" },
     { field: "stationId", relation: "station", target: "Station" },
+  ],
+  // Wave D — orders, affiliates, tickets, logs, application data
+  Order: [
+    { field: "playerId", relation: "player", target: "Player" },
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  OrderItem: [
+    { field: "orderId", relation: "order", target: "Order" },
+  ],
+  WebsiteOrder: [
+    { field: "stationId", relation: "station", target: "Station" },
+    { field: "leadId", relation: "lead", target: "Lead" },
+  ],
+  WebsiteOrderItem: [
+    { field: "orderId", relation: "order", target: "WebsiteOrder" },
+  ],
+  Affiliate: [
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  AffiliateReferral: [
+    { field: "affiliateId", relation: "affiliate", target: "Affiliate" },
+    { field: "playerId", relation: "player", target: "Player" },
+    { field: "stationId", relation: "station", target: "Station" },
+  ],
+  AffiliateEarning: [
+    { field: "affiliateId", relation: "affiliate", target: "Affiliate" },
+    { field: "referralId", relation: "referral", target: "AffiliateReferral" },
+  ],
+  AffiliateWithdrawal: [
+    { field: "affiliateId", relation: "affiliate", target: "Affiliate" },
+  ],
+  TicketComment: [
+    { field: "ticketId", relation: "ticket", target: "Ticket" },
+  ],
+  ApplicationFile: [
+    { field: "leadId", relation: "lead", target: "Lead" },
+    { field: "playerId", relation: "player", target: "Player" },
+  ],
+  SurveyAnswer: [
+    { field: "leadId", relation: "lead", target: "Lead" },
   ],
 };
 
@@ -242,6 +296,68 @@ export async function defaultAcademyId(base: AcademyReader): Promise<string | nu
 
 type AnyArgs = Record<string, unknown> & { where?: Record<string, unknown>; data?: unknown; create?: Record<string, unknown>; update?: unknown };
 
+// Relation field → target model, from Prisma's runtime datamodel. Built once.
+type RelationMap = Map<string, Map<string, string>>;
+let relationMap: RelationMap | null = null;
+function relations(): RelationMap {
+  if (relationMap) return relationMap;
+  const dm = (Prisma as unknown as { dmmf: { datamodel: { models: { name: string; fields: { name: string; kind: string; type: string }[] }[] } } }).dmmf;
+  relationMap = new Map(
+    dm.datamodel.models.map((m) => [m.name, new Map(m.fields.filter((f) => f.kind === "object").map((f) => [f.name, f.type]))]),
+  );
+  return relationMap;
+}
+
+/** True if `data` (a write on `model`) creates a scoped record somewhere inside it. */
+function hasNestedScopedCreate(model: string, data: unknown): boolean {
+  let found = false;
+  walkNestedCreates(model, data, (target) => { if (ACADEMY_SCOPED_MODELS.has(target as ScopedModel)) found = true; });
+  return found;
+}
+
+/**
+ * Visits every record `data` creates through a relation — `create`,
+ * `createMany.data`, `connectOrCreate[].create`, `upsert.create` — at any
+ * depth, calling `visit(targetModel, row)` so the caller can stamp it.
+ * Without this, `order.create({ data: { items: { create: [...] } } })` left
+ * the items unstamped and the column's failing default rejected the order.
+ */
+function walkNestedCreates(model: string, data: unknown, visit: (target: string, row: Record<string, unknown>) => void) {
+  if (!data || typeof data !== "object") return;
+  const rows = Array.isArray(data) ? data : [data];
+  const fields = relations().get(model);
+  if (!fields) return;
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    for (const [key, value] of Object.entries(row as Record<string, unknown>)) {
+      const target = fields.get(key);
+      if (!target || !value || typeof value !== "object") continue;
+      const v = value as Record<string, unknown>;
+      const created: unknown[] = [];
+      const push = (x: unknown) => { if (Array.isArray(x)) created.push(...x); else if (x) created.push(x); };
+      push(v.create);
+      push((v.createMany as { data?: unknown } | undefined)?.data);
+      for (const c of Array.isArray(v.connectOrCreate) ? v.connectOrCreate : v.connectOrCreate ? [v.connectOrCreate] : []) push((c as { create?: unknown }).create);
+      for (const u of Array.isArray(v.upsert) ? v.upsert : v.upsert ? [v.upsert] : []) push((u as { create?: unknown }).create);
+      for (const c of created) {
+        if (!c || typeof c !== "object") continue;
+        visit(target, c as Record<string, unknown>);
+        walkNestedCreates(target, c, visit);
+      }
+    }
+  }
+}
+
+/** Stamps `academyId` on every scoped record created inside `data`. Mutates the rows. */
+function stampNested(model: string, data: unknown, academyId: string) {
+  walkNestedCreates(model, data, (target, row) => {
+    if (ACADEMY_SCOPED_MODELS.has(target as ScopedModel)) {
+      delete row.academy;
+      row.academyId = academyId;
+    }
+  });
+}
+
 function stamp(data: unknown, academyId: string): unknown {
   if (Array.isArray(data)) return data.map((d) => stamp(d, academyId));
   if (data && typeof data === "object") return { ...(data as object), academyId };
@@ -313,11 +429,24 @@ export function academyScopeExtension(base: PrismaClient) {
     query: {
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
-          if (!ACADEMY_SCOPED_MODELS.has(model as Prisma.ModelName)) return query(args);
           if (store.getStore() && "unscoped" in store.getStore()!) return query(args);
+          const isWrite = operation.startsWith("create") || operation.startsWith("update") || operation === "upsert";
+          if (!ACADEMY_SCOPED_MODELS.has(model as Prisma.ModelName)) {
+            // A shared model's write can still create scoped records inside it
+            // (a user created together with a player). Those get the academy.
+            const u = args as AnyArgs;
+            if (!isWrite || !(hasNestedScopedCreate(model, u.data) || hasNestedScopedCreate(model, u.create) || hasNestedScopedCreate(model, u.update))) {
+              return query(args);
+            }
+            const academyId = await resolveAcademyId(base);
+            if (!academyId) throw new AcademyContextError(model);
+            for (const part of [u.data, u.create, u.update]) stampNested(model, part, academyId);
+            return query(args);
+          }
           const academyId = await resolveAcademyId(base);
           if (!academyId) throw new AcademyContextError(model);
           const a = { ...(args as AnyArgs) };
+          if (isWrite) for (const part of [a.data, a.create, a.update]) stampNested(model, part, academyId);
           // Foreign keys must stay inside the academy too (see ACADEMY_REFERENCES).
           if (operation === "upsert") {
             await assertReferencesInAcademy(base, model as ScopedModel, a.create, academyId);

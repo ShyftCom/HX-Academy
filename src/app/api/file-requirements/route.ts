@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET() {
@@ -8,7 +9,7 @@ export async function GET() {
 
   const requirements = await db.fileRequirement.findMany({
     orderBy: { order: "asc" },
-    include: { _count: { select: { applicationFiles: true } } },
+    include: { _count: { select: { applicationFiles: { where: { academyId: (await getActiveAcademyId())! } } } } },
   });
   return NextResponse.json({ requirements });
 }

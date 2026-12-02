@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET() {
@@ -9,7 +10,7 @@ export async function GET() {
   const denied = await requirePermissionResponse(PERMISSIONS.SURVEYS_VIEW);
   if (denied) return denied;
   const surveys = await db.survey.findMany({
-    include: { _count: { select: { questions: true, answers: true } } },
+    include: { _count: { select: { questions: true, answers: { where: { academyId: (await getActiveAcademyId())! } } } } },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json(surveys);

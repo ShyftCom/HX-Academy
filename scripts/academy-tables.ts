@@ -30,4 +30,18 @@ export const ACADEMY_TABLES = [
   "attendance",
   "leave_requests",
   "payroll",
+  // Wave D — orders, affiliates, tickets, logs, application data
+  "orders",
+  "order_items",
+  "website_orders",
+  "website_order_items",
+  "affiliates",
+  "affiliate_referrals",
+  "affiliate_earnings",
+  "affiliate_withdrawals",
+  "tickets",
+  "ticket_comments",
+  "activity_logs",
+  "application_files",
+  "survey_answers",
 ];

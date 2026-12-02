@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveAcademyId } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +13,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const item = await db.fileRequirement.findUnique({
     where: { id },
-    include: { _count: { select: { applicationFiles: true } } },
+    include: { _count: { select: { applicationFiles: { where: { academyId: (await getActiveAcademyId())! } } } } },
   });
   if (!item) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(item);
@@ -61,7 +62,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   try {
     const item = await db.fileRequirement.findUnique({
       where: { id },
-      include: { _count: { select: { applicationFiles: true } } },
+      include: { _count: { select: { applicationFiles: { where: { academyId: (await getActiveAcademyId())! } } } } },
     });
     if (!item) return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (item._count.applicationFiles > 0) {

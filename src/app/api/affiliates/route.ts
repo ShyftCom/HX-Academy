@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { withoutAcademyScope } from "@/lib/academy";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET() {
@@ -42,13 +43,15 @@ export async function POST(req: Request) {
   const { userId, commissionRate, stationId } = await req.json();
   if (!userId) return NextResponse.json({ error: "userId required" }, { status: 400 });
 
-  const existing = await db.affiliate.findUnique({ where: { userId } });
+  const existing = await db.affiliate.findFirst({ where: { userId } });
   if (existing) return NextResponse.json({ error: "User already has an affiliate account" }, { status: 409 });
 
   let code: string;
   do {
     code = Math.random().toString(36).substring(2, 10).toUpperCase();
-  } while (await db.affiliate.findUnique({ where: { code } }));
+    // Codes are typed on the shared public site, so they must be free in
+    // every academy, not only this one.
+  } while (await withoutAcademyScope(() => db.affiliate.findUnique({ where: { code } })));
 
   const affiliate = await db.affiliate.create({
     data: { userId, code, commissionRate: commissionRate ?? 0, stationId: stationId ?? null, createdById: session.user.id },

@@ -9,7 +9,8 @@ export async function GET() {
   const denied = await requireAnyPermissionResponse(PERMISSIONS.AFFILIATE_VIEW, PERMISSIONS.AFFILIATES_MANAGE);
   if (denied) return denied;
 
-  const affiliate = await db.affiliate.findUnique({
+  // This user's affiliate account in the active academy (one per academy).
+  const affiliate = await db.affiliate.findFirst({
     where: { userId: session.user.id },
     include: {
       referrals: {

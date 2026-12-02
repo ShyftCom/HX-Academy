@@ -37,7 +37,7 @@ model User {
   stationStaff StationStaff[]
 
   // Affiliate relations
-  affiliate            Affiliate?            @relation("AffiliateUser")
+  affiliates           Affiliate[]           @relation("AffiliateUser")
   createdAffiliates    Affiliate[]           @relation("AffiliateCreatedBy")
   processedWithdrawals AffiliateWithdrawal[]
 
@@ -205,6 +205,22 @@ model Academy {
   attendances Attendance[]
   leaveRequests LeaveRequest[]
   payrolls Payroll[]
+
+  // Wave D — orders, affiliates, tickets, logs, application data
+  orders Order[]
+  orderItems OrderItem[]
+  websiteOrders WebsiteOrder[]
+  websiteOrderItems WebsiteOrderItem[]
+  affiliates Affiliate[]
+  affiliateReferrals AffiliateReferral[]
+  affiliateEarnings AffiliateEarning[]
+  affiliateWithdrawals AffiliateWithdrawal[]
+  tickets Ticket[]
+  ticketComments TicketComment[]
+  activityLogs ActivityLog[]
+  applicationFiles ApplicationFile[]
+  surveyAnswers SurveyAnswer[]
+  notifications Notification[]
 
   @@map("academies")
 }
@@ -617,6 +633,9 @@ model OrderStatus {
 
 model Order {
   id          String       @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   orderNumber String       @unique
   playerId    String?
   player      Player?      @relation(fields: [playerId], references: [id])
@@ -632,11 +651,15 @@ model Order {
 
   items OrderItem[]
 
+  @@index([academyId])
   @@map("orders")
 }
 
 model OrderItem {
   id        String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   orderId   String
   productId String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -645,6 +668,7 @@ model OrderItem {
   price     Float
   createdAt DateTime @default(now())
 
+  @@index([academyId])
   @@map("order_items")
 }
 
@@ -736,6 +760,9 @@ model SurveyQuestion {
 
 model SurveyAnswer {
   id         String         @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   surveyId   String
   questionId String
   leadId     String?
@@ -745,6 +772,7 @@ model SurveyAnswer {
   answer     String
   createdAt  DateTime       @default(now())
 
+  @@index([academyId])
   @@map("survey_answers")
 }
 
@@ -752,6 +780,10 @@ model SurveyAnswer {
 
 model Notification {
   id        String   @id @default(cuid())
+  /// The academy the notification came from. Not scoped: notifications follow
+  /// the person across academies; this only says which one it is about.
+  academyId String?
+  academy   Academy? @relation(fields: [academyId], references: [id])
   userId    String?
   playerId  String?
   user      User?    @relation("UserNotifications", fields: [userId], references: [id])
@@ -835,6 +867,9 @@ model LeadNote {
 
 model ActivityLog {
   id          String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   userId      String?
   user        User?    @relation(fields: [userId], references: [id])
   action      String
@@ -845,6 +880,7 @@ model ActivityLog {
   userAgent   String?
   createdAt   DateTime @default(now())
 
+  @@index([academyId])
   @@map("activity_logs")
 }
 
@@ -917,6 +953,9 @@ model FileRequirement {
 // own. Exactly one of leadId / playerId is set.
 model ApplicationFile {
   id            String           @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   leadId        String?
   playerId      String?
   requirementId String?
@@ -931,6 +970,7 @@ model ApplicationFile {
 
   @@index([leadId])
   @@index([playerId])
+  @@index([academyId])
   @@map("application_files")
 }
 
@@ -1056,7 +1096,12 @@ model Wilaya {
 
 model Affiliate {
   id             String   @id @default(cuid())
-  userId         String   @unique
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
+  // One affiliate account per academy. The referral code stays unique across
+  // the platform: it is typed on the shared public site.
+  userId         String
   user           User     @relation("AffiliateUser", fields: [userId], references: [id])
   stationId      String?
   station        Station? @relation(fields: [stationId], references: [id])
@@ -1071,11 +1116,16 @@ model Affiliate {
   earnings    AffiliateEarning[]
   withdrawals AffiliateWithdrawal[]
 
+  @@unique([academyId, userId])
+  @@index([academyId])
   @@map("affiliates")
 }
 
 model AffiliateReferral {
   id               String    @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   affiliateId      String
   affiliate        Affiliate @relation(fields: [affiliateId], references: [id])
   playerId         String
@@ -1089,11 +1139,15 @@ model AffiliateReferral {
 
   earnings AffiliateEarning[]
 
+  @@index([academyId])
   @@map("affiliate_referrals")
 }
 
 model AffiliateEarning {
   id          String            @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   affiliateId String
   affiliate   Affiliate         @relation(fields: [affiliateId], references: [id])
   referralId  String
@@ -1102,11 +1156,15 @@ model AffiliateEarning {
   status      String            @default("pending")
   createdAt   DateTime          @default(now())
 
+  @@index([academyId])
   @@map("affiliate_earnings")
 }
 
 model AffiliateWithdrawal {
   id            String    @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   affiliateId   String
   affiliate     Affiliate @relation(fields: [affiliateId], references: [id])
   amount        Decimal   @db.Decimal(10, 2)
@@ -1117,6 +1175,7 @@ model AffiliateWithdrawal {
   processedBy   User?     @relation(fields: [processedById], references: [id])
   notes         String?
 
+  @@index([academyId])
   @@map("affiliate_withdrawals")
 }
 
@@ -1484,6 +1543,9 @@ model HeaderNavDropdownItem {
 
 model WebsiteOrder {
   id            String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   orderNumber   String   @unique
   stationId     String?
   station       Station? @relation(fields: [stationId], references: [id])
@@ -1505,11 +1567,15 @@ model WebsiteOrder {
 
   items WebsiteOrderItem[]
 
+  @@index([academyId])
   @@map("website_orders")
 }
 
 model WebsiteOrderItem {
   id          String       @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   orderId     String
   order       WebsiteOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId   String
@@ -1519,6 +1585,7 @@ model WebsiteOrderItem {
   quantity    Int
   price       Decimal      @db.Decimal(10, 2)
 
+  @@index([academyId])
   @@map("website_order_items")
 }
 
@@ -2037,6 +2104,9 @@ model Redirect {
 
 model Ticket {
   id           String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   title        String
   description  String
   status       String   @default("open") // open | in_progress | resolved | closed
@@ -2050,11 +2120,15 @@ model Ticket {
 
   comments TicketComment[]
 
+  @@index([academyId])
   @@map("tickets")
 }
 
 model TicketComment {
   id        String   @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
   ticketId  String
   ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   authorId  String
@@ -2062,6 +2136,7 @@ model TicketComment {
   body      String
   createdAt DateTime @default(now())
 
+  @@index([academyId])
   @@map("ticket_comments")
 }
 
