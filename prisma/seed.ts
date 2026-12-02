@@ -216,6 +216,19 @@ async function main() {
   // Staff is the coach (spec): the FIFA module is theirs. Granted once, when
   // the permissions first appear; removing them later sticks.
   await grantDefaults(staffRole.id, ["fifa:view", "fifa:evaluate"].filter((n) => newPermissionNames.has(n)));
+
+  // One-time, at the academy's request: Staff (the coach) keeps the FIFA module
+  // only — every other module hidden and refused, as the spec requires. Runs on
+  // the first deploy that carries it, then never again, so whatever is set in
+  // Roles & access afterwards stands.
+  const STAFF_FIFA_ONLY_KEY = "staff_role_fifa_only_applied";
+  if (!(await db.setting.findUnique({ where: { key: STAFF_FIFA_ONLY_KEY } }))) {
+    const keep = ["fifa:view", "fifa:evaluate"].map((n) => permissions[n].id);
+    const removed = await db.rolePermission.deleteMany({ where: { roleId: staffRole.id, permissionId: { notIn: keep } } });
+    await db.rolePermission.createMany({ data: keep.map((permissionId) => ({ roleId: staffRole.id, permissionId })), skipDuplicates: true });
+    await db.setting.create({ data: { key: STAFF_FIFA_ONLY_KEY, value: new Date().toISOString() } });
+    console.log(`✅ Staff role narrowed to the FIFA module (${removed.count} other permission(s) removed)`);
+  }
   if (newModulePermissions.length) {
     const backOfficeRoles = await db.role.findMany({ where: { name: { not: "Player" } }, select: { id: true } });
     await db.rolePermission.createMany({
