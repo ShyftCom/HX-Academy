@@ -1,4 +1,5 @@
 import { encode } from "next-auth/jwt";
+import { ACADEMY_COOKIE } from "@/lib/academy-scope";
 import { appUrl } from "@/lib/app-url";
 import type { McpCaller } from "@/lib/mcp/tokens";
 
@@ -86,6 +87,8 @@ export interface ApiCallInput {
   path: string;
   query?: Record<string, string | number | boolean | null | undefined>;
   body?: unknown;
+  /** Academy slug the call works in — sent as the academy cookie, as the back office would. */
+  academy?: string;
 }
 
 export async function callApiAs(caller: McpCaller, requestOrigin: string, input: ApiCallInput) {
@@ -101,7 +104,7 @@ export async function callApiAs(caller: McpCaller, requestOrigin: string, input:
   }
 
   const headers: Record<string, string> = {
-    cookie: await sessionCookies(caller),
+    cookie: [await sessionCookies(caller), input.academy ? `${ACADEMY_COOKIE}=${encodeURIComponent(input.academy)}` : ""].filter(Boolean).join("; "),
     accept: "application/json",
     "x-hx-via": "claude-mcp",
   };

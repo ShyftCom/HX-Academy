@@ -1,5 +1,6 @@
 import type { Session } from "next-auth";
 import { db } from "@/lib/db";
+import { withoutAcademyScope } from "@/lib/academy-scope";
 
 /**
  * The player a signed-in login is currently acting as.
@@ -38,11 +39,15 @@ export async function resolveOwnPlayer(session: Session | null, requestedId?: un
   return getActivePlayer(session);
 }
 
-/** Every child on one login, oldest record first — the order the switcher shows. */
+/**
+ * Every child on one login, oldest record first — the order the switcher
+ * shows. Across academies: a family can have a child in each, and the portal
+ * follows whichever one is selected.
+ */
 export function listPlayersForUser(userId: string) {
-  return db.player.findMany({
+  return withoutAcademyScope(() => db.player.findMany({
     where: { userId },
     orderBy: { createdAt: "asc" },
     select: { id: true, fullName: true, photo: true, category: true },
-  });
+  }));
 }

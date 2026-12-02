@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { listAccessibleAcademies, runWithAcademy } from "@/lib/academy";
 import { getUserPermissions, PERMISSIONS } from "@/lib/permissions";
 
 /**
@@ -47,7 +48,13 @@ export interface McpCaller {
   connectionName: string;
   readOnly: boolean;
   user: { id: string; name: string | null; email: string; role: string | null };
+  /** Permissions in the default academy for this connection (the first in `academies`). */
   permissions: string[];
+  /**
+   * The academies Claude may work in for this user: those they can reach and
+   * hold ai:connect in. The first is the default when a call names none.
+   */
+  academies: { id: string; slug: string; name: string }[];
 }
 
 /**
@@ -73,8 +80,18 @@ export async function authenticateBearer(req: NextRequest): Promise<McpCaller | 
   // Player/parent logins never reach the back office, so never reach it through Claude either.
   if (!conn.user.isActive || conn.user._count.players > 0) return null;
 
-  const permissions = await getUserPermissions(conn.user.id);
-  if (!permissions.includes("*") && !permissions.includes(PERMISSIONS.AI_CONNECT)) return null;
+  // Permissions are per academy, and this request has no academy of its own:
+  // Claude may work in each academy where the user holds ai:connect, and the
+  // connection is refused only if there is none.
+  const academies: McpCaller["academies"] = [];
+  let permissions: string[] = [];
+  for (const academy of await listAccessibleAcademies(conn.user.id)) {
+    const held = await runWithAcademy(academy.id, () => getUserPermissions(conn.user.id));
+    if (!held.includes("*") && !held.includes(PERMISSIONS.AI_CONNECT)) continue;
+    if (!academies.length) permissions = held;
+    academies.push(academy);
+  }
+  if (!academies.length) return null;
 
   // Throttled so a busy conversation doesn't write a row per tool call.
   if (!conn.lastUsedAt || Date.now() - conn.lastUsedAt.getTime() > 60_000) {
@@ -87,5 +104,6 @@ export async function authenticateBearer(req: NextRequest): Promise<McpCaller | 
     readOnly: conn.readOnly,
     user: { id: conn.user.id, name: conn.user.name, email: conn.user.email, role: conn.user.role?.name ?? null },
     permissions,
+    academies,
   };
 }

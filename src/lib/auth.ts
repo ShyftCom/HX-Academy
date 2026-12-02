@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { db } from "@/lib/db";
+import { withoutAcademyScope } from "@/lib/academy-scope";
 import bcrypt from "bcryptjs";
 import { User } from "next-auth";
 
@@ -23,10 +24,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // active one with useSession().update({ playerId }). The id comes from
       // the browser, so it is only accepted when that child is on this login.
       if (trigger === "update" && typeof session?.playerId === "string" && token.id) {
-        const owned = await db.player.findFirst({
+        // Across academies: switching to a sibling enrolled in the other
+        // academy is how the portal moves into that academy.
+        const owned = await withoutAcademyScope(() => db.player.findFirst({
           where: { id: session.playerId, userId: token.id as string },
           select: { id: true },
-        });
+        }));
         if (owned) token.playerId = owned.id;
       }
       return token;

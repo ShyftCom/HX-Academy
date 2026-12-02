@@ -26,7 +26,8 @@ How to work:
 1. Use list_endpoints (optionally with a filter such as "leads" or "payments") to find the right route, and describe_endpoint to see its query parameters and body fields.
 2. Use call_api to run it. Paths look like /api/leads/<id>: replace [id] segments with real ids you got from a previous call.
 3. List endpoints are paginated (page, perPage). Prefer filters and small pages.
-4. Before anything that deletes data, moves money (approving/rejecting payments, payroll) or changes many records, state exactly what you are about to do and get the user's confirmation first.`;
+4. The platform hosts more than one academy (Football, Futsal), each with its own leads, players, payments, staff and figures. Every tool works in one academy: pass \`academy\` (a slug from list_academies) or the first one listed is used. Say which academy you are reporting on.
+5. Before anything that deletes data, moves money (approving/rejecting payments, payroll) or changes many records, state exactly what you are about to do and get the user's confirmation first.`;
 
 type Json = Record<string, unknown>;
 
@@ -44,6 +45,13 @@ const TOOLS = [
     name: "whoami",
     title: "Who am I connected as",
     description: "The HX Academy staff account this connection acts as, its role, its permissions, and whether the connection is read-only.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "list_academies",
+    title: "List academies",
+    description: "The academies this connection can work in (e.g. Football Skills Academy, Futsal Skills Academy). Every academy keeps its own data; pass `academy` to the other tools to choose one.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -82,6 +90,7 @@ const TOOLS = [
         path: { type: "string", description: "Concrete path, e.g. /api/leads/clx123/status" },
         query: { type: "object", description: "Query-string parameters", additionalProperties: { type: ["string", "number", "boolean"] } },
         body: { description: "JSON body for POST/PUT/PATCH/DELETE" },
+        academy: { type: "string", description: "Academy slug to work in (see list_academies). Defaults to the first one listed." },
       },
       required: ["method", "path"],
       additionalProperties: false,
@@ -94,7 +103,7 @@ const TOOLS = [
     description: "Headline numbers: players, active subscriptions, pending payments, revenue this month vs last, new leads, pending orders, expiring subscriptions.",
     inputSchema: {
       type: "object",
-      properties: { stationId: { type: "string", description: "Limit to one station (location)" } },
+      properties: { stationId: { type: "string", description: "Limit to one station (location)" }, academy: { type: "string", description: "Academy slug to work in (see list_academies). Defaults to the first one listed." } },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -111,6 +120,7 @@ const TOOLS = [
         stationId: { type: "string" },
         page: { type: "number" },
         perPage: { type: "number" },
+        academy: { type: "string", description: "Academy slug to work in (see list_academies). Defaults to the first one listed." },
       },
       additionalProperties: false,
     },
@@ -129,6 +139,7 @@ const TOOLS = [
         stationId: { type: "string" },
         page: { type: "number" },
         perPage: { type: "number" },
+        academy: { type: "string", description: "Academy slug to work in (see list_academies). Defaults to the first one listed." },
       },
       additionalProperties: false,
     },
@@ -145,12 +156,31 @@ async function api(caller: McpCaller, origin: string, input: ApiCallInput) {
   return text(`HTTP ${r.status}\n${r.text}`, !r.ok);
 }
 
+/**
+ * The academy a tool call works in: the one named, if this connection may
+ * work there (the user can reach it and holds ai:connect in it), else the
+ * first allowed; an error naming the allowed ones when it is not.
+ */
+function pickAcademy(args: Json, caller: McpCaller): { slug: string } | { error: string } {
+  const wanted = str(args.academy);
+  const allowed = caller.academies.map((a) => a.slug);
+  if (!wanted) return { slug: allowed[0] };
+  if (allowed.includes(wanted)) return { slug: wanted };
+  return { error: `Academy "${wanted}" is not available to this connection. Available: ${allowed.join(", ")}.` };
+}
+
 function str(v: unknown): string | undefined {
   return typeof v === "string" && v ? v : undefined;
 }
 
 async function callTool(name: string, args: Json, caller: McpCaller, origin: string) {
+  const picked = pickAcademy(args, caller);
+  if ("error" in picked) return text(picked.error, true);
+  const academy = picked.slug;
   switch (name) {
+    case "list_academies":
+      return text(JSON.stringify(caller.academies.map((a) => ({ slug: a.slug, name: a.name })), null, 1));
+
     case "whoami":
       return text(
         JSON.stringify(
@@ -158,6 +188,7 @@ async function callTool(name: string, args: Json, caller: McpCaller, origin: str
             user: caller.user,
             connection: caller.connectionName,
             readOnly: caller.readOnly,
+            academies: caller.academies.map((a) => a.slug),
             permissions: caller.permissions.includes("*") ? "all (Super Admin)" : caller.permissions,
           },
           null,
@@ -189,17 +220,18 @@ async function callTool(name: string, args: Json, caller: McpCaller, origin: str
       const [rawPath, qs] = path.split("?");
       const bare = rawPath.replace(/(.)\/+$/, "$1"); // "/api/leads/" would 308 to "/api/leads"
       const query: ApiCallInput["query"] = { ...Object.fromEntries(new URLSearchParams(qs ?? "")), ...((args.query as Json) ?? {}) } as ApiCallInput["query"];
-      return api(caller, origin, { method: method as ApiCallInput["method"], path: bare, query, body: args.body });
+      return api(caller, origin, { method: method as ApiCallInput["method"], path: bare, query, body: args.body, academy });
     }
 
     case "get_dashboard_stats":
-      return api(caller, origin, { method: "GET", path: "/api/dashboard/stats", query: { stationId: str(args.stationId) } });
+      return api(caller, origin, { method: "GET", path: "/api/dashboard/stats", query: { stationId: str(args.stationId) }, academy });
 
     case "search_leads":
       return api(caller, origin, {
         method: "GET",
         path: "/api/leads",
         query: { q: str(args.q), statusId: str(args.statusId), stationId: str(args.stationId), page: Number(args.page) || 1, perPage: Number(args.perPage) || 20 },
+        academy,
       });
 
     case "search_players":
@@ -214,6 +246,7 @@ async function callTool(name: string, args: Json, caller: McpCaller, origin: str
           page: Number(args.page) || 1,
           perPage: Number(args.perPage) || 20,
         },
+        academy,
       });
 
     default:

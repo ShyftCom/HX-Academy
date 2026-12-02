@@ -21,6 +21,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { withoutAcademyScope } from "@/lib/academy";
 import { getSlickPayConfig } from "@/lib/slickpay";
 import { settleSlickPayPayment } from "@/lib/slickpay-settle";
 
@@ -84,10 +85,12 @@ export async function POST(req: NextRequest) {
   if (!paymentId) {
     const invoiceId = pick(body, ["invoice", "invoice_id", "id"]);
     if (invoiceId) {
-      const match = await db.payment.findFirst({
+      // Either academy's invoice: settleSlickPayPayment then works in the
+      // payment's own academy.
+      const match = await withoutAcademyScope(() => db.payment.findFirst({
         where: { providerRef: invoiceId, provider: "slickpay" },
         select: { id: true },
-      });
+      }));
       paymentId = match?.id ?? null;
     }
   }

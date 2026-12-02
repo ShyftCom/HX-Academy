@@ -13,7 +13,7 @@
  * two of these landing at once.
  */
 import { db } from "@/lib/db";
-import { academyAdminIds } from "@/lib/academy";
+import { academyAdminIds, runWithAcademy, withoutAcademyScope } from "@/lib/academy";
 import {
   getSlickPayConfig,
   getInvoice,
@@ -122,10 +122,29 @@ async function holdForReview(
   return { result: "mismatch", paymentId: payment.id, reason };
 }
 
+/**
+ * Settles a SlickPay payment in the academy it belongs to.
+ *
+ * The webhook and the return redirect arrive with no staff member and no
+ * academy cookie, so the request alone would put a Futsal payment in the
+ * default academy — where it does not exist. The payment's own academy is
+ * looked up first (only that field, across academies), and all the work —
+ * activation, the subscription, the admins notified — happens inside it.
+ */
 export async function settleSlickPayPayment(
   paymentId: string,
   source: ActivationSource,
   opts: { config?: SlickPayConfig; actorUserId?: string | null } = {},
+): Promise<SettleOutcome> {
+  const owner = await withoutAcademyScope(() => db.payment.findUnique({ where: { id: paymentId }, select: { academyId: true } }));
+  if (!owner) return { result: "error", paymentId: null, reason: "Payment not found" };
+  return runWithAcademy(owner.academyId, () => settleInAcademy(paymentId, source, opts));
+}
+
+async function settleInAcademy(
+  paymentId: string,
+  source: ActivationSource,
+  opts: { config?: SlickPayConfig; actorUserId?: string | null },
 ): Promise<SettleOutcome> {
   const payment = await db.payment.findUnique({ where: { id: paymentId } });
 

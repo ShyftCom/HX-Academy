@@ -18,7 +18,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
  * Where the academy comes from, first match wins:
  *   1. runWithAcademy(id, fn) — explicit, for anything without a session
  *   2. the ACADEMY_COOKIE of the current request — the staff member's choice
- *   3. the default academy, when inside a request with no cookie yet
+ *   3. a parent's login: the academy of the child selected in the portal
+ *   4. the default academy, when inside a request with no cookie yet
  *
  * The cookie is a preference, not a grant: permissions are resolved per
  * academy (getUserPermissions), so picking an academy you are not a member of
@@ -286,7 +287,45 @@ export async function resolveAcademyId(base: AcademyReader): Promise<string | nu
     return null; // not inside a request (scripts, build steps)
   }
   const index = await academyIndex(base);
-  return (slug && index.bySlug.get(slug)) || index.defaultId;
+  const chosen = slug && index.bySlug.get(slug);
+  if (chosen) return chosen;
+  return (await activeChildAcademyId()) ?? index.defaultId;
+}
+
+// A player belongs to one academy for good, so its academy is cached.
+const childAcademy = new Map<string, string>();
+
+/**
+ * For a parent's login, the academy of the child selected in the portal: a
+ * family with one child in each academy sees each child's subscriptions,
+ * payments and orders in that child's academy. Null for staff (no player in
+ * the session) and outside a request.
+ */
+async function activeChildAcademyId(): Promise<string | null> {
+  let session: { user?: { id?: string; isPlayer?: boolean; playerId?: string | null } } | null;
+  try {
+    const { auth } = await import("@/lib/auth");
+    session = (await auth()) as typeof session;
+  } catch (error) {
+    const { unstable_rethrow } = await import("next/navigation");
+    unstable_rethrow(error);
+    return null;
+  }
+  const userId = session?.user?.id;
+  if (!userId || !session?.user?.isPlayer) return null;
+
+  const preferred = session.user.playerId ?? null;
+  if (preferred && childAcademy.has(preferred)) return childAcademy.get(preferred)!;
+  // Read across academies, on the app's own client: the lookup must not be
+  // filtered by the academy it is trying to find.
+  const { db } = await import("@/lib/db");
+  const child = await withoutAcademyScope(async () =>
+    (preferred ? await db.player.findFirst({ where: { id: preferred, userId }, select: { id: true, academyId: true } }) : null) ??
+    (await db.player.findFirst({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true, academyId: true } })),
+  );
+  if (!child) return null;
+  childAcademy.set(child.id, child.academyId);
+  return child.academyId;
 }
 
 /** The default academy's id, from the same cache. */

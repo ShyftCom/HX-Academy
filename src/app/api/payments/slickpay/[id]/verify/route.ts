@@ -8,6 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 import { settleSlickPayPayment } from "@/lib/slickpay-settle";
 
@@ -20,6 +21,11 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const session = await auth();
   const { id } = await params;
+  // Staff verify payments of the academy they are working in; settling itself
+  // would follow the payment into its academy, so check visibility here.
+  if (!(await db.payment.findUnique({ where: { id }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   const outcome = await settleSlickPayPayment(id, "slickpay-manual", {
     actorUserId: session?.user?.id ?? null,
