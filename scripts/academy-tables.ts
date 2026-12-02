@@ -44,4 +44,7 @@ export const ACADEMY_TABLES = [
   "activity_logs",
   "application_files",
   "survey_answers",
+  // FIFA cards (request 08)
+  "fifa_evaluations",
+  "fifa_tests",
 ];

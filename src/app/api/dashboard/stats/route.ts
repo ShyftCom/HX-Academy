@@ -2,9 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { holds, requireBackOfficeResponse, PERMISSIONS } from "@/lib/permissions";
 
+/** The modules whose counts the dashboard shows; holding any one opens it. */
+const DASHBOARD_PERMISSIONS = [
+  PERMISSIONS.PLAYERS_VIEW, PERMISSIONS.SUBS_VIEW, PERMISSIONS.PAYMENTS_VIEW, PERMISSIONS.LEADS_VIEW,
+  PERMISSIONS.ORDERS_VIEW, PERMISSIONS.ACTIVITY_LOGS_VIEW, PERMISSIONS.FINANCE_OVERVIEW,
+];
+
 export async function GET(req: NextRequest) {
   const { denied, permissions } = await requireBackOfficeResponse();
   if (denied) return denied;
+  // A login whose only module is the FIFA cards (a coach) sees none of these
+  // figures — the spec keeps every other module out of reach, API included.
+  if (!DASHBOARD_PERMISSIONS.some((p) => holds(permissions, p))) {
+    return NextResponse.json({ error: "Forbidden", code: "forbidden" }, { status: 403 });
+  }
   // Every staff member sees the dashboard; revenue and the activity feed are
   // only returned to those who may see them elsewhere.
   const seesRevenue = holds(permissions, PERMISSIONS.FINANCE_OVERVIEW);

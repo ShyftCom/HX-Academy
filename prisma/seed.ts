@@ -116,6 +116,9 @@ async function main() {
     { name: "charges:create", module: "charges", action: "create", description: "Record a new charge" },
     { name: "charges:edit", module: "charges", action: "edit", description: "Edit a recorded charge or manage charge categories" },
     { name: "charges:delete", module: "charges", action: "delete", description: "Delete a recorded charge" },
+    { name: "fifa:view", module: "fifa", action: "view", description: "See players' FIFA cards and evaluation history" },
+    { name: "fifa:evaluate", module: "fifa", action: "evaluate", description: "Record a FIFA card evaluation" },
+    { name: "fifa:manage", module: "fifa", action: "manage", description: "Name the FIFA tests and delete an evaluation" },
     { name: "hrm:view", module: "hrm", action: "view", description: "Open HR (staff, attendance, leave, payroll)" },
     { name: "hrm:manage", module: "hrm", action: "manage", description: "Add staff, record attendance, decide leave, run payroll" },
     { name: "affiliate:view", module: "affiliate", action: "view", description: "Open My affiliation" },
@@ -145,7 +148,9 @@ async function main() {
 
   // Never granted to any role by the seed — only Super Admin ("*") holds them
   // until a Super Admin deliberately ticks them in Roles & access.
-  const SUPER_ADMIN_ONLY = new Set(["finance:overview", "charges:edit", "charges:delete"]);
+  // FIFA too: the spec gives Admin those rights only "selon droits", with
+  // nothing granted by default (Staff get view/evaluate below).
+  const SUPER_ADMIN_ONLY = new Set(["finance:overview", "charges:edit", "charges:delete", "fifa:view", "fifa:evaluate", "fifa:manage"]);
 
   const permissions: Record<string, any> = {};
   for (const p of permissionData) {
@@ -208,6 +213,9 @@ async function main() {
   if (!existingRoleNames.has("Staff")) {
     await grantDefaults(staffRole.id, ["leads:view", "leads:create", "leads:edit", "players:view", "payments:view", "orders:view", "subscriptions:view"]);
   }
+  // Staff is the coach (spec): the FIFA module is theirs. Granted once, when
+  // the permissions first appear; removing them later sticks.
+  await grantDefaults(staffRole.id, ["fifa:view", "fifa:evaluate"].filter((n) => newPermissionNames.has(n)));
   if (newModulePermissions.length) {
     const backOfficeRoles = await db.role.findMany({ where: { name: { not: "Player" } }, select: { id: true } });
     await db.rolePermission.createMany({

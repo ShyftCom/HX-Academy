@@ -110,6 +110,14 @@ export const PERMISSIONS = {
   CHARGES_EDIT: "charges:edit",
   CHARGES_DELETE: "charges:delete",
   HRM_VIEW: "hrm:view",
+  // FIFA cards (cahier request 08). The coach's module: Staff get view and
+  // evaluate by default; Admin gets nothing unless a role is given it.
+  /** See players' cards and evaluation history. */
+  FIFA_VIEW: "fifa:view",
+  /** Record a new evaluation. */
+  FIFA_EVALUATE: "fifa:evaluate",
+  /** Name the tests, and delete an evaluation entered by mistake. */
+  FIFA_MANAGE: "fifa:manage",
   /** Add/edit staff, record attendance, decide leave, run payroll. */
   HRM_MANAGE: "hrm:manage",
   AFFILIATE_VIEW: "affiliate:view",

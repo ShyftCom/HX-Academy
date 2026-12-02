@@ -63,7 +63,8 @@
     "sign_out": "Se déconnecter",
     "hrm_roles": "Rôles & accès",
     "ai_connections": "Claude (IA)",
-    "api_connectors": "Connecteurs API"
+    "api_connectors": "Connecteurs API",
+    "fifa": "Cartes FIFA"
   },
   "actions": {
     "save": "Enregistrer",
@@ -797,6 +798,7 @@
       "store": "Boutique",
       "orders": "Commandes",
       "hrm": "Gestion RH",
+      "fifa": "Cartes FIFA",
       "affiliate": "Mon affiliation",
       "website": "Site web",
       "schedule": "Plannings",
@@ -822,7 +824,8 @@
       "manage": "Gérer",
       "export": "Exporter",
       "manage_all": "Toutes les stations",
-      "overview": "Aperçu financier"
+      "overview": "Aperçu financier",
+      "evaluate": "Évaluer"
     },
     "ai": {
       "title": "Connexions Claude",
@@ -970,6 +973,69 @@
       "switch_failed": "Impossible de changer d'académie",
       "choose_title": "Choisissez votre académie",
       "choose_body": "Sur quelle académie travaillez-vous aujourd'hui ? Vous pourrez en changer à tout moment depuis la barre du haut."
-    }
+    },
+    "fifa": {
+      "title": "Évolution des cartes FIFA",
+      "subtitle": "Évaluations des joueurs et progression de leur carte",
+      "tests": "Tests",
+      "new": "Nouvelle évaluation",
+      "search_ph": "Rechercher un joueur…",
+      "no_players": "Aucun joueur à évaluer",
+      "no_players_body": "Vous voyez les joueurs des stations auxquelles vous êtes affecté. Demandez à un administrateur de vous affecter à une station.",
+      "no_category": "Catégorie non renseignée",
+      "evaluations_count_one": "{{count}} évaluation",
+      "evaluations_count_other": "{{count}} évaluations",
+      "never_evaluated": "Pas encore évalué",
+      "never_evaluated_body": "Enregistrez une première évaluation pour créer sa carte.",
+      "player": "Joueur",
+      "choose_player": "Choisir un joueur…",
+      "category": "Catégorie",
+      "position": "Poste",
+      "choose_position": "Choisir le poste…",
+      "positions": {
+        "goalkeeper": "Gardien de but",
+        "defender": "Défenseur",
+        "midfielder": "Milieu",
+        "attacker": "Attaquant"
+      },
+      "tests_title": "Tests",
+      "tests_hint": "Deux tests par caractéristique, notés de 0 à 100. La note de la caractéristique est leur moyenne, la note générale la moyenne des six.",
+      "attributes": {
+        "PAC": "Vitesse",
+        "SHO": "Tir",
+        "PAS": "Passe",
+        "DRI": "Dribble",
+        "DEF": "Défense",
+        "PHY": "Physique",
+        "DIV": "Plongeon",
+        "HAN": "Prise de balle",
+        "KIC": "Dégagement",
+        "REF": "Réflexes",
+        "SPD": "Vitesse",
+        "POS": "Placement"
+      },
+      "test_n": "Test {{n}}",
+      "saved": "Évaluation enregistrée",
+      "incomplete": "Renseignez les 12 notes (de 0 à 100) pour enregistrer.",
+      "save": "Enregistrer l'évaluation",
+      "preview_hint": "Aperçu : la carte se met à jour pendant la saisie.",
+      "card_label": "Carte de {{name}}, note générale {{overall}}",
+      "not_found": "Joueur introuvable",
+      "last_eval": "Évalué le {{date}} par {{name}}",
+      "evolution": "Évolution",
+      "evolution_needs_two": "L'évolution s'affiche à partir de deux évaluations.",
+      "overall": "Note générale",
+      "history": "Historique des évaluations",
+      "characteristics": "Caractéristiques",
+      "evaluator": "Évaluateur",
+      "deleted": "Évaluation supprimée",
+      "delete_confirm": "Supprimer cette évaluation ? Elle disparaîtra de l’historique.",
+      "tests_page_title": "Tests des cartes FIFA",
+      "tests_page_body": "Nom et protocole des deux tests de chaque caractéristique, par poste. Laissez un nom vide pour revenir au test par défaut.",
+      "protocol": "Protocole (facultatif)",
+      "tests_saved": "Tests enregistrés"
+    },
+    "dashboard_no_figures": "Aucun indicateur pour votre rôle",
+    "dashboard_no_figures_body": "Utilisez le menu pour ouvrir les modules auxquels vous avez accès."
   }
 }

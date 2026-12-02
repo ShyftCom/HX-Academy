@@ -63,7 +63,8 @@
     "sign_out": "Sign Out",
     "hrm_roles": "Roles & access",
     "ai_connections": "Claude (AI)",
-    "api_connectors": "API Connectors"
+    "api_connectors": "API Connectors",
+    "fifa": "FIFA cards"
   },
   "actions": {
     "save": "Save",
@@ -792,6 +793,7 @@
       "store": "Store",
       "orders": "Orders",
       "hrm": "HR Management",
+      "fifa": "FIFA cards",
       "affiliate": "My affiliation",
       "website": "Website",
       "schedule": "Schedules",
@@ -817,7 +819,8 @@
       "manage": "Manage",
       "export": "Export",
       "manage_all": "All locations",
-      "overview": "Financial overview"
+      "overview": "Financial overview",
+      "evaluate": "Evaluate"
     },
     "ai": {
       "title": "Claude connections",
@@ -965,6 +968,69 @@
       "switch_failed": "Could not switch academy",
       "choose_title": "Choose your academy",
       "choose_body": "Which academy are you working in today? You can switch at any time from the top bar."
-    }
+    },
+    "fifa": {
+      "title": "FIFA card evolution",
+      "subtitle": "Player evaluations and how their card progresses",
+      "tests": "Tests",
+      "new": "New evaluation",
+      "search_ph": "Search a player…",
+      "no_players": "No players to evaluate",
+      "no_players_body": "You see the players of the stations you are assigned to. Ask an administrator to assign you to a station.",
+      "no_category": "No category on record",
+      "evaluations_count_one": "{{count}} evaluation",
+      "evaluations_count_other": "{{count}} evaluations",
+      "never_evaluated": "Not evaluated yet",
+      "never_evaluated_body": "Record a first evaluation to create their card.",
+      "player": "Player",
+      "choose_player": "Choose a player…",
+      "category": "Category",
+      "position": "Position",
+      "choose_position": "Choose the position…",
+      "positions": {
+        "goalkeeper": "Goalkeeper",
+        "defender": "Defender",
+        "midfielder": "Midfielder",
+        "attacker": "Attacker"
+      },
+      "tests_title": "Tests",
+      "tests_hint": "Two tests per characteristic, scored 0 to 100. A characteristic is their average; the overall score is the average of the six.",
+      "attributes": {
+        "PAC": "Pace",
+        "SHO": "Shooting",
+        "PAS": "Passing",
+        "DRI": "Dribbling",
+        "DEF": "Defending",
+        "PHY": "Physical",
+        "DIV": "Diving",
+        "HAN": "Handling",
+        "KIC": "Kicking",
+        "REF": "Reflexes",
+        "SPD": "Speed",
+        "POS": "Positioning"
+      },
+      "test_n": "Test {{n}}",
+      "saved": "Evaluation saved",
+      "incomplete": "Enter all 12 scores (0 to 100) to save.",
+      "save": "Save evaluation",
+      "preview_hint": "Preview: the card updates as you type.",
+      "card_label": "{{name}}'s card, overall {{overall}}",
+      "not_found": "Player not found",
+      "last_eval": "Evaluated on {{date}} by {{name}}",
+      "evolution": "Evolution",
+      "evolution_needs_two": "The evolution shows from two evaluations on.",
+      "overall": "Overall",
+      "history": "Evaluation history",
+      "characteristics": "Characteristics",
+      "evaluator": "Evaluator",
+      "deleted": "Evaluation deleted",
+      "delete_confirm": "Delete this evaluation? It will disappear from the history.",
+      "tests_page_title": "FIFA card tests",
+      "tests_page_body": "Name and protocol of the two tests behind each characteristic, by position. Leave a name blank to go back to the default test.",
+      "protocol": "Protocol (optional)",
+      "tests_saved": "Tests saved"
+    },
+    "dashboard_no_figures": "No figures for your role",
+    "dashboard_no_figures_body": "Use the menu to open the modules you have access to."
   }
 }

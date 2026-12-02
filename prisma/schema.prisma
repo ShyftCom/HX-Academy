@@ -65,6 +65,9 @@ model User {
   // The academies this login works in, and its role in each.
   academyMemberships UserAcademy[]
 
+  // FIFA card evaluations this coach recorded
+  fifaEvaluations FifaEvaluation[] @relation("FifaEvaluator")
+
   @@map("users")
 }
 
@@ -221,6 +224,10 @@ model Academy {
   applicationFiles ApplicationFile[]
   surveyAnswers SurveyAnswer[]
   notifications Notification[]
+
+  // FIFA cards (cahier request 08)
+  fifaEvaluations FifaEvaluation[]
+  fifaTests       FifaTest[]
 
   @@map("academies")
 }
@@ -416,6 +423,7 @@ model Player {
   notifications      Notification[]
   affiliateReferrals AffiliateReferral[]
   documents          ApplicationFile[]
+  fifaEvaluations    FifaEvaluation[]
 
   @@index([userId])
   @@index([academyId])
@@ -2206,4 +2214,57 @@ model AiOAuthCode {
   createdAt     DateTime      @default(now())
 
   @@map("ai_oauth_codes")
+}
+
+// ==================== FIFA CARDS ====================
+
+/// One FIFA-style evaluation of a player (cahier request 08): twelve test
+/// results, two per characteristic, give six characteristics and an overall
+/// score. Every evaluation is kept, so a player's progress can be compared
+/// over time. Scores are stored exact; the card shows them rounded.
+model FifaEvaluation {
+  id        String  @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
+  playerId  String
+  player    Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// "goalkeeper" | "defender" | "midfielder" | "attacker" — decides the six characteristics.
+  position  String
+  /// The player's category (U8, U11…) when evaluated, copied from their record.
+  category  String?
+  /// [{ code, test1, test2, value }] for the six characteristics, see src/lib/fifa.ts.
+  scores    Json
+  overall   Float
+  notes     String?
+  evaluatedById   String?
+  evaluatedBy     User?    @relation("FifaEvaluator", fields: [evaluatedById], references: [id])
+  evaluatedByName String
+  evaluatedAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([academyId])
+  @@index([playerId, evaluatedAt])
+  @@map("fifa_evaluations")
+}
+
+/// The name (and optional protocol) of one of the two tests behind a
+/// characteristic, for one position, as the academy's technical staff define
+/// it. A test with no row here uses the built-in default in src/lib/fifa.ts.
+model FifaTest {
+  id        String  @id @default(cuid())
+  /// Stamped by the academy-scope extension; the default only fires for a write that bypassed it, and fails.
+  academyId String  @default(dbgenerated("current_setting('hx.academy_id')"))
+  academy   Academy @relation(fields: [academyId], references: [id])
+  position  String
+  attribute String
+  /// 1 or 2
+  slot      Int
+  name      String
+  protocol  String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([academyId, position, attribute, slot])
+  @@index([academyId])
+  @@map("fifa_tests")
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
@@ -61,6 +63,19 @@ export default function DashboardPage() {
   // Recharts emits stroke/stopColor as SVG attributes, where var() does not
   // resolve — so the chart has to read the brand colour rather than inherit it.
   const brandPrimary = useBrandPrimary();
+  const router = useRouter();
+
+  // The dashboard's figures belong to these modules (same list as the stats
+  // route). A coach whose only module is the FIFA cards goes straight there;
+  // anyone else without them gets a pointer to the menu instead of an error.
+  const opensDashboard = [
+    PERMISSIONS.PLAYERS_VIEW, PERMISSIONS.SUBS_VIEW, PERMISSIONS.PAYMENTS_VIEW, PERMISSIONS.LEADS_VIEW,
+    PERMISSIONS.ORDERS_VIEW, PERMISSIONS.ACTIVITY_LOGS_VIEW, PERMISSIONS.FINANCE_OVERVIEW,
+  ].some((p) => can(p));
+  const coachOnly = !permsLoading && !opensDashboard && can(PERMISSIONS.FIFA_VIEW);
+  useEffect(() => {
+    if (coachOnly) router.replace("/dashboard/fifa");
+  }, [coachOnly, router]);
 
   const statsQuery = useQuery<DashboardStats>({
     queryKey: ["dashboard-stats", activeStationId],
@@ -72,6 +87,7 @@ export default function DashboardPage() {
       return res.json();
     },
     refetchInterval: 60_000,
+    enabled: !permsLoading && opensDashboard,
   });
 
   const revenueQuery = useQuery<{ data: RevenuePoint[] }>({
@@ -88,6 +104,16 @@ export default function DashboardPage() {
 
   const stats = statsQuery.data;
   const loading = statsQuery.isLoading;
+
+  if (!permsLoading && !opensDashboard) {
+    if (coachOnly) return null;
+    return (
+      <>
+        <PageHeader title={t("dashboard.title")} description={t("dashboard.subtitle")} />
+        <EmptyState icon={Bell} title={t("bo.dashboard_no_figures")} description={t("bo.dashboard_no_figures_body")} />
+      </>
+    );
+  }
 
   if (statsQuery.isError) {
     return (

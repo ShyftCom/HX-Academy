@@ -63,7 +63,8 @@
     "sign_out": "تسجيل الخروج",
     "hrm_roles": "الأدوار والصلاحيات",
     "ai_connections": "Claude (الذكاء الاصطناعي)",
-    "api_connectors": "موصلات API"
+    "api_connectors": "موصلات API",
+    "fifa": "بطاقات FIFA"
   },
   "actions": {
     "save": "حفظ",
@@ -812,6 +813,7 @@
       "store": "المتجر",
       "orders": "الطلبات",
       "hrm": "إدارة الموارد البشرية",
+      "fifa": "بطاقات FIFA",
       "affiliate": "انتسابي",
       "website": "الموقع",
       "schedule": "الجداول",
@@ -837,7 +839,8 @@
       "manage": "إدارة",
       "export": "تصدير",
       "manage_all": "كل الفروع",
-      "overview": "النظرة المالية"
+      "overview": "النظرة المالية",
+      "evaluate": "تقييم"
     },
     "ai": {
       "title": "اتصالات Claude",
@@ -985,6 +988,73 @@
       "switch_failed": "تعذّر تغيير الأكاديمية",
       "choose_title": "اختر أكاديميتك",
       "choose_body": "في أي أكاديمية تعمل اليوم؟ يمكنك التبديل في أي وقت من الشريط العلوي."
-    }
+    },
+    "fifa": {
+      "title": "تطور بطاقات FIFA",
+      "subtitle": "تقييمات اللاعبين وتطور بطاقاتهم",
+      "tests": "الاختبارات",
+      "new": "تقييم جديد",
+      "search_ph": "ابحث عن لاعب…",
+      "no_players": "لا يوجد لاعبون للتقييم",
+      "no_players_body": "تظهر لك لاعبو المحطات المعيّن فيها. اطلب من المسؤول تعيينك في محطة.",
+      "no_category": "الفئة غير محددة",
+      "evaluations_count_zero": "{{count}} تقييم",
+      "evaluations_count_one": "تقييم واحد",
+      "evaluations_count_two": "تقييمان",
+      "evaluations_count_few": "{{count}} تقييمات",
+      "evaluations_count_many": "{{count}} تقييمًا",
+      "evaluations_count_other": "{{count}} تقييم",
+      "never_evaluated": "لم يُقيَّم بعد",
+      "never_evaluated_body": "سجّل تقييمًا أول لإنشاء بطاقته.",
+      "player": "اللاعب",
+      "choose_player": "اختر لاعبًا…",
+      "category": "الفئة",
+      "position": "المركز",
+      "choose_position": "اختر المركز…",
+      "positions": {
+        "goalkeeper": "حارس مرمى",
+        "defender": "مدافع",
+        "midfielder": "لاعب وسط",
+        "attacker": "مهاجم"
+      },
+      "tests_title": "الاختبارات",
+      "tests_hint": "اختباران لكل خاصية، من 0 إلى 100. علامة الخاصية هي متوسطهما، والعلامة العامة متوسط الخصائص الست.",
+      "attributes": {
+        "PAC": "السرعة",
+        "SHO": "التسديد",
+        "PAS": "التمرير",
+        "DRI": "المراوغة",
+        "DEF": "الدفاع",
+        "PHY": "البدنية",
+        "DIV": "الارتماء",
+        "HAN": "مسك الكرة",
+        "KIC": "الإبعاد",
+        "REF": "ردة الفعل",
+        "SPD": "السرعة",
+        "POS": "التمركز"
+      },
+      "test_n": "الاختبار {{n}}",
+      "saved": "تم حفظ التقييم",
+      "incomplete": "أدخل العلامات الـ12 (من 0 إلى 100) للحفظ.",
+      "save": "حفظ التقييم",
+      "preview_hint": "معاينة: تتحدّث البطاقة أثناء الإدخال.",
+      "card_label": "بطاقة {{name}}، العلامة العامة {{overall}}",
+      "not_found": "اللاعب غير موجود",
+      "last_eval": "قُيِّم في {{date}} من طرف {{name}}",
+      "evolution": "التطور",
+      "evolution_needs_two": "يظهر التطور ابتداءً من تقييمين.",
+      "overall": "العلامة العامة",
+      "history": "سجل التقييمات",
+      "characteristics": "الخصائص",
+      "evaluator": "المقيِّم",
+      "deleted": "تم حذف التقييم",
+      "delete_confirm": "حذف هذا التقييم؟ سيختفي من السجل.",
+      "tests_page_title": "اختبارات بطاقات FIFA",
+      "tests_page_body": "اسم وبروتوكول الاختبارين لكل خاصية، حسب المركز. اترك الاسم فارغًا للعودة إلى الاختبار الافتراضي.",
+      "protocol": "البروتوكول (اختياري)",
+      "tests_saved": "تم حفظ الاختبارات"
+    },
+    "dashboard_no_figures": "لا توجد مؤشرات لدورك",
+    "dashboard_no_figures_body": "استخدم القائمة لفتح الوحدات المتاحة لك."
   }
 }

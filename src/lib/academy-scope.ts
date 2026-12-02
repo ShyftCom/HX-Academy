@@ -74,6 +74,9 @@ export const ACADEMY_SCOPED_MODELS = new Set<Prisma.ModelName>([
   "ActivityLog",
   "ApplicationFile",
   "SurveyAnswer",
+  // FIFA cards (request 08)
+  "FifaEvaluation",
+  "FifaTest",
 ]);
 
 type ScopedModel = Prisma.ModelName;
@@ -200,6 +203,10 @@ export const ACADEMY_REFERENCES: Partial<Record<ScopedModel, AcademyReference[]>
   ],
   SurveyAnswer: [
     { field: "leadId", relation: "lead", target: "Lead" },
+  ],
+  // FIFA cards (request 08)
+  FifaEvaluation: [
+    { field: "playerId", relation: "player", target: "Player" },
   ],
 };
 

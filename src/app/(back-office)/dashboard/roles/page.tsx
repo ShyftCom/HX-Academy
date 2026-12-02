@@ -22,7 +22,7 @@ import { PERMISSIONS } from "@/lib/permission-names";
 // Sidebar order, so the matrix reads top-to-bottom like the menu it controls.
 const MODULE_ORDER = [
   "reports", "calendar", "stations", "players", "leads", "summer_camp", "tickets",
-  "subscriptions", "payments", "finance", "charges", "store", "orders", "hrm", "affiliate",
+  "subscriptions", "payments", "finance", "charges", "store", "orders", "hrm", "fifa", "affiliate",
   "website", "schedule", "contact", "applications", "file_requirements", "surveys",
   "files", "activity_logs", "users", "roles", "affiliates", "settings",
 ];

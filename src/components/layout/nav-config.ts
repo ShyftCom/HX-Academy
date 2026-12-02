@@ -4,7 +4,7 @@ import {
   CreditCard, FileText, Folder, Globe, Handshake, ImagePlay, Inbox, Layers,
   LayoutDashboard, Link2, MapPin, MessagesSquare, Navigation, Package, Palette,
   PanelsTopLeft, Receipt, Settings, Shield, ShoppingBag, ShoppingCart, Star,
-  Store, Sun, Ticket, TrendingUp, Trophy, UploadCloud, UserCheck, Users, Users2,
+  Store, Sun, Ticket, TrendingUp, Medal, Trophy, UploadCloud, UserCheck, Users, Users2,
   Zap,
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/permission-names";
@@ -55,6 +55,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { tKey: "stations", href: "/dashboard/stations", icon: MapPin, permission: PERMISSIONS.STATIONS_VIEW },
       { tKey: "players", href: "/dashboard/players", icon: UserCheck, permission: PERMISSIONS.PLAYERS_VIEW },
+      // The coach's module (cahier request 08): FIFA-style cards and their evolution.
+      { tKey: "fifa", href: "/dashboard/fifa", icon: Medal, permission: PERMISSIONS.FIFA_VIEW },
       {
         tKey: "leads",
         icon: MessagesSquare,
