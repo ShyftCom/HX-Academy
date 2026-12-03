@@ -82,3 +82,29 @@ export async function academyAdminIds(): Promise<string[]> {
   });
   return users.map((u) => u.id);
 }
+
+/**
+ * True when the user also works in an academy other than the active one.
+ * Their account-wide role (User.roleId) must then not be rewritten from here:
+ * it would change how their other academy treats the account.
+ */
+export async function belongsToOtherAcademies(userId: string): Promise<boolean> {
+  const academyId = await getActiveAcademyId();
+  return (await db.userAcademy.count({ where: { userId, academyId: { not: academyId ?? undefined } } })) > 0;
+}
+
+/**
+ * A `user` select fragment that brings the role held in the active academy,
+ * plus `withAcademyRole` to turn it into `user.role` — so staff screens show
+ * someone's role here, not their account-wide one. Super Admin shows as such.
+ */
+export async function academyRoleSelect() {
+  const academyId = await getActiveAcademyId();
+  return { academyMemberships: { where: { academyId: academyId ?? undefined }, select: { role: { select: { id: true, name: true } } } } } as const;
+}
+
+export function withAcademyRole<U extends { role?: { id: string; name: string } | null; academyMemberships?: { role: { id: string; name: string } }[] }>(user: U) {
+  const { academyMemberships, ...rest } = user;
+  const role = user.role?.name === "Super Admin" ? user.role : (academyMemberships?.[0]?.role ?? null);
+  return { ...rest, role };
+}

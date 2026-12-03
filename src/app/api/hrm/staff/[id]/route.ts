@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { setMembershipInActiveAcademy } from "@/lib/academy";
-import { canAssignRole, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
+import { academyRoleSelect, belongsToOtherAcademies, setMembershipInActiveAcademy, withAcademyRole } from "@/lib/academy";
+import { canAssignRole, canManageHolderOf, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -14,7 +14,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const staff = await db.staffProfile.findUnique({
     where: { id },
     include: {
-      user: { select: { name: true, email: true, role: { select: { id: true, name: true } } } },
+      // The role shown and edited is the one held in this academy.
+      user: { select: { name: true, email: true, role: { select: { id: true, name: true } }, ...(await academyRoleSelect()) } },
       station: { select: { name: true } },
       attendances: { orderBy: { date: "desc" }, take: 60 },
       leaveRequests: { orderBy: { createdAt: "desc" } },
@@ -22,7 +23,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     },
   });
   if (!staff) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(staff);
+  return NextResponse.json({ ...staff, user: withAcademyRole(staff.user) });
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -38,15 +39,25 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   // away — otherwise an HR manager could demote a Super Admin.
   let roleName: string | undefined;
   if (body.roleId) {
-    const current = await db.staffProfile.findUnique({ where: { id }, select: { userId: true, user: { select: { roleId: true } } } });
+    const current = await db.staffProfile.findUnique({
+      where: { id },
+      select: { userId: true, user: { select: { roleId: true, role: { select: { id: true, name: true } }, ...(await academyRoleSelect()) } } },
+    });
     if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    // The role being taken away is the one held here; the account must also
+    // be one the caller may manage (no demoting a Super Admin).
+    const here = withAcademyRole(current.user).role;
     const allowed =
       (await canAssignRole(session.user.id, body.roleId)) &&
-      (!current.user.roleId || (await canAssignRole(session.user.id, current.user.roleId)));
+      (!here || (await canAssignRole(session.user.id, here.id))) &&
+      (await canManageHolderOf(session.user.id, current.user.roleId));
     if (!allowed) return NextResponse.json({ error: "You cannot assign a role with more access than your own" }, { status: 403 });
     const role = await db.role.findUnique({ where: { id: body.roleId }, select: { name: true } });
     roleName = role?.name;
-    await db.user.update({ where: { id: current.userId }, data: { roleId: body.roleId } });
+    // The account-wide role only follows for someone who works in this academy alone.
+    if (!(await belongsToOtherAcademies(current.userId))) {
+      await db.user.update({ where: { id: current.userId }, data: { roleId: body.roleId } });
+    }
     await setMembershipInActiveAcademy(current.userId, body.roleId);
   }
 

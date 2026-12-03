@@ -21,7 +21,14 @@
     "select_role": "Choisir un rôle…",
     "access_role_hint": "Le rôle décide des modules du menu que ce membre peut ouvrir. Communiquez-lui son e-mail et son mot de passe.",
     "manage_roles": "Gérer les rôles",
-    "role_updated": "Rôle mis à jour"
+    "role_updated": "Rôle mis à jour",
+    "added_existing": "Compte existant ajouté à cette académie (son mot de passe ne change pas)",
+    "existing_email_hint": "Si cette personne a déjà un compte (dans une autre académie), elle est ajoutée ici avec ce rôle ; son mot de passe actuel reste valable.",
+    "errors": {
+      "parent_account": "Cet e-mail appartient au compte d'un parent.",
+      "already_staff": "Cette personne fait déjà partie du personnel de cette académie.",
+      "forbidden": "Vous ne pouvez pas gérer ce compte."
+    }
   },
   "attendance": {
     "title": "Présences",

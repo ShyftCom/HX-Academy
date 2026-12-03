@@ -48,12 +48,12 @@ export default function StaffPage() {
     mutationFn: async (data: any) => {
       const res = await fetch("/api/hrm/staff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? t("common:toast.failed"));
+      if (!res.ok) throw new Error(d.code ? t(`staff.errors.${d.code}`, { defaultValue: d.error }) : (d.error ?? t("common:toast.failed")));
       return d;
     },
-    onSuccess: () => {
+    onSuccess: (d: { linkedExistingAccount?: boolean }) => {
       qc.invalidateQueries({ queryKey: ["hrm-staff"] });
-      toast.success(t("staff.added"));
+      toast.success(d.linkedExistingAccount ? t("staff.added_existing") : t("staff.added"));
       setOpen(false);
       setForm(emptyForm());
     },
@@ -74,7 +74,7 @@ export default function StaffPage() {
             <div className="space-y-3 py-2">
               <div className="space-y-1"><Label>{t("staff.full_name")} <span className="text-red-500">*</span></Label><Input value={form.fullName} onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} /></div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label>{t("common:ui.email")} <span className="text-red-500">*</span></Label><Input type="email" autoComplete="off" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></div>
+                <div className="space-y-1"><Label>{t("common:ui.email")} <span className="text-red-500">*</span></Label><Input type="email" autoComplete="off" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /><p className="text-xs text-gray-500">{t("staff.existing_email_hint")}</p></div>
                 <div className="space-y-1">
                   <Label>{t("staff.password")} <span className="text-red-500">*</span></Label>
                   <div className="flex gap-2">

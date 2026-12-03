@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, hashPassword } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { setMembershipInActiveAcademy } from "@/lib/academy";
+import { belongsToOtherAcademies, setMembershipInActiveAcademy } from "@/lib/academy";
 import { canAssignRole, canManageHolderOf, requirePermissionResponse, PERMISSIONS } from "@/lib/permissions";
 
 /** 403 unless the caller may act on this account's current role (see canManageHolderOf). */
@@ -46,6 +46,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "You cannot assign this role", code: "forbidden" }, { status: 403 });
     }
     const updateData: Record<string, unknown> = { name: body.name, roleId: body.roleId ?? null, isActive: body.isActive };
+    // Someone who also works in another academy keeps their account-wide role;
+    // the role set here becomes their role in this academy only.
+    if (await belongsToOtherAcademies(id)) delete updateData.roleId;
     if (body.password) updateData.password = await hashPassword(body.password);
 
     const user = await db.user.update({
@@ -54,7 +57,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       include: { role: true },
     });
     // The role set here is the role in the academy being worked in.
-    await setMembershipInActiveAcademy(user.id, user.roleId);
+    await setMembershipInActiveAcademy(user.id, body.roleId ?? null);
     const { password: _, ...safeUser } = user as any;
     return NextResponse.json(safeUser);
   } catch { return NextResponse.json({ error: "Update failed" }, { status: 500 }); }

@@ -21,7 +21,14 @@
     "select_role": "Select role…",
     "access_role_hint": "The role decides which sidebar modules this member can open. Give them their email and password.",
     "manage_roles": "Manage roles",
-    "role_updated": "Role updated"
+    "role_updated": "Role updated",
+    "added_existing": "Existing account added to this academy (password unchanged)",
+    "existing_email_hint": "If this person already has an account (in another academy), they are added here with this role; their current password still works.",
+    "errors": {
+      "parent_account": "This email belongs to a parent's account.",
+      "already_staff": "This person is already staff in this academy.",
+      "forbidden": "You cannot manage this account."
+    }
   },
   "attendance": {
     "title": "Attendance",
