@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { defaultAcademyId, resolveAcademyId, runWithAcademy } from "@/lib/academy-scope";
+import { defaultAcademyId, resolveAcademyId, runWithAcademy, withoutAcademyScope } from "@/lib/academy-scope";
 
 export { ACADEMY_COOKIE, runWithAcademy, withoutAcademyScope } from "@/lib/academy-scope";
 
@@ -109,9 +109,25 @@ export function withAcademyRole<U extends { role?: { id: string; name: string } 
   return { ...rest, role };
 }
 
-/** Active academies as the public site offers them: slug and name, in order. */
+/**
+ * Academies as the public site offers them: slug and name, in order. An
+ * academy appears once it has at least one publicly listed venue — the apply
+ * and squad forms require one, so a new academy (Futsal on launch day) stays
+ * internal until its first venue is published. The default academy is always
+ * offered.
+ */
 export async function listPublicAcademies(): Promise<{ slug: string; name: string }[]> {
-  return db.academy.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } });
+  const academies = await db.academy.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+    select: { id: true, slug: true, name: true, isDefault: true },
+  });
+  // Venues of every academy at once; this is a public listing, not academy data.
+  const withVenues = new Set(
+    (await withoutAcademyScope(() => db.station.findMany({ where: { status: "active", isPubliclyListed: true }, select: { academyId: true }, distinct: ["academyId"] })))
+      .map((s) => s.academyId),
+  );
+  return academies.filter((a) => a.isDefault || withVenues.has(a.id)).map(({ slug, name }) => ({ slug, name }));
 }
 
 /**

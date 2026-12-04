@@ -1391,6 +1391,46 @@ async function main() {
   await ensureScheduleConstraints(db);
   console.log("✅ Schedule conflict constraints ensured");
 
+  // ==================== FUTSAL SKILLS ACADEMY ====================
+  // One-time, at the user's request (cahier request 09): create the Futsal
+  // academy with a copy of the default academy's configuration — pipeline
+  // stages, academy-wide charge categories, subscription plans, FIFA test
+  // names — and none of its data. Same copy as "Créer une académie" in
+  // Système → Académies (copyAcademySetup in src/lib/academy.ts).
+  //
+  // Guarded by a marker: it never runs twice, never recreates Futsal if it is
+  // later removed, and leaves an academy already created as "futsal" alone.
+  // The public forms offer Futsal only once it has a public venue
+  // (listPublicAcademies), so creating it here does not change the site.
+  const FUTSAL_KEY = "futsal_academy_created";
+  if (!(await db.setting.findUnique({ where: { key: FUTSAL_KEY } }))) {
+    const source = await db.academy.findFirst({ where: { isDefault: true }, orderBy: { sortOrder: "asc" } });
+    const existing = await db.academy.findUnique({ where: { slug: "futsal" } });
+    if (source && !existing) {
+      const last = await db.academy.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+      const futsal = await db.academy.create({ data: { slug: "futsal", name: "Futsal Skills Academy", sortOrder: (last?.sortOrder ?? 0) + 1 } });
+      const [statuses, categories, plans, tests] = await Promise.all([
+        db.leadStatus.findMany({ where: { academyId: source.id }, orderBy: { order: "asc" } }),
+        db.chargeCategory.findMany({ where: { academyId: source.id, stationId: null } }),
+        db.subscriptionPlan.findMany({ where: { academyId: source.id } }),
+        db.fifaTest.findMany({ where: { academyId: source.id } }),
+      ]);
+      const academyId = futsal.id;
+      await db.leadStatus.createMany({ data: statuses.map(({ name, color, order, isDefault, isTerminal }) => ({ academyId, name, color, order, isDefault, isTerminal })) });
+      await db.chargeCategory.createMany({ data: categories.map(({ name, color, isGlobal }) => ({ academyId, name, color, isGlobal })) });
+      await db.subscriptionPlan.createMany({
+        data: plans.map(({ name, nameFr, nameAr, description, descriptionFr, descriptionAr, duration, durationType, price, color, isActive }) => ({
+          academyId, name, nameFr, nameAr, description, descriptionFr, descriptionAr, duration, durationType, price, color, isActive,
+        })),
+      });
+      await db.fifaTest.createMany({ data: tests.map(({ position, attribute, slot, name, protocol }) => ({ academyId, position, attribute, slot, name, protocol })) });
+      console.log(`✅ Futsal Skills Academy created (${statuses.length} stages, ${categories.length} charge categories, ${plans.length} plans, ${tests.length} FIFA tests copied)`);
+    } else {
+      console.log(existing ? "⏭️  Futsal academy already exists — left as is" : "⏭️  No default academy — Futsal not created");
+    }
+    await db.setting.create({ data: { key: FUTSAL_KEY, value: new Date().toISOString() } });
+  }
+
   console.log("\n🎉 Seeding complete!");
 }
 
