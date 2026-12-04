@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { runInPublicAcademy, stationInAcademy } from "@/lib/academy";
 import { z } from "zod";
 import { screenSurveyAnswers } from "@/lib/survey-screening";
 
@@ -22,13 +23,26 @@ const schema = z.object({
 // lead; files are uploaded by the player once the account exists, so this
 // unauthenticated endpoint no longer takes arbitrary file URLs.
 
+/**
+ * The form says which academy the request is for ("Football ou Futsal ?");
+ * everything below runs in it. Read from a copy, so the handler reads its body
+ * as before.
+ */
 export async function POST(req: NextRequest) {
+  const { academy } = (await req.clone().json().catch(() => ({}))) as { academy?: unknown };
+  return runInPublicAcademy(academy, () => handle(req));
+}
+
+async function handle(req: NextRequest) {
   try {
     const body = await req.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
 
     const data = parsed.data;
+    // The venue must be one of the chosen academy's (the page lists them per academy).
+    const stationId = await stationInAcademy(data.stationId);
+    if (!stationId) return NextResponse.json({ error: "Station is required", code: "station_required" }, { status: 400 });
 
     // Screened again here, not only at the survey step. The step-level check
     // is a redirect the browser performs; this one is what actually keeps a
@@ -78,7 +92,7 @@ export async function POST(req: NextRequest) {
           categoryInterest: data.categoryInterest ?? null,
           source: "website",
           statusId: defaultStatus?.id ?? null,
-          stationId: data.stationId,
+          stationId,
           selectedPlanId: data.selectedPlanId ?? null,
         },
       });

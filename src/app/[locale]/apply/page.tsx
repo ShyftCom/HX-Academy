@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { emitLeadRegistrationCompleted } from "@/lib/ad-tracking/lead-event";
+import { AcademyChoice, usePublicAcademies } from "@/components/website/AcademyChoice";
 
 /**
  * Public application form — a *lead* form, nothing more.
@@ -51,11 +52,21 @@ function ApplyFormInner() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-    fetch("/api/public/venues")
+  }, []);
+
+  // "Football ou Futsal ?": the venues offered are the chosen academy's.
+  const academies = usePublicAcademies();
+  const [academy, setAcademy] = useState("");
+  useEffect(() => {
+    fetch(`/api/public/venues${academy ? `?academy=${encodeURIComponent(academy)}` : ""}`)
       .then((r) => r.json())
       .then((d) => Array.isArray(d) && setVenues(d))
       .catch(() => {});
-  }, []);
+  }, [academy]);
+  const chooseAcademy = (slug: string) => {
+    setAcademy(slug);
+    setField("stationId", ""); // a venue of the other academy no longer applies
+  };
 
   /** Same ar -> fr -> base resolution used across the public site (see WebsiteHeader). */
   function venueName(v: (typeof venues)[number]): string {
@@ -158,6 +169,7 @@ function ApplyFormInner() {
     try {
       const body: any = {
         fullName: form.fullName,
+        academy: academy || undefined,
         stationId: form.stationId,
         email: form.email || undefined,
         dateOfBirth: form.dateOfBirth || undefined,
@@ -316,6 +328,7 @@ function ApplyFormInner() {
                       <label className={labelClass}>{t("fullName")} <span className="text-red-500">*</span></label>
                       <input type="text" className={inputClass} value={form.fullName} onChange={(e) => setField("fullName", e.target.value)} placeholder={t("fullNamePlaceholder")} />
                     </div>
+                    <AcademyChoice academies={academies} value={academy} onChange={chooseAcademy} className="sm:col-span-2 text-gray-900 dark:text-white" labelClassName={labelClass} />
                     <div className="sm:col-span-2">
                       <label className={labelClass}>{t("station")} <span className="text-red-500">*</span></label>
                       <select className={inputClass} value={form.stationId} onChange={(e) => setField("stationId", e.target.value)}>

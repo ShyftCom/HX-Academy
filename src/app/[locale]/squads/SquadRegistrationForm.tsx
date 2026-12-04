@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AcademyChoice, usePublicAcademies } from "@/components/website/AcademyChoice";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FsaButton } from "@/components/website/buttons/FsaButton";
@@ -32,6 +34,27 @@ export function SquadRegistrationForm({ venues }: { venues: Venue[] }) {
   const tc = useTranslations("common");
   const tErr = useTranslations("errors");
   const [form, setForm] = useState(EMPTY);
+  const academies = usePublicAcademies();
+  const [academy, setAcademy] = useState("");
+  // The page renders the default academy's venues; another academy's are
+  // fetched when the visitor picks it.
+  const locale = useLocale();
+  const [academyVenues, setAcademyVenues] = useState<Venue[] | null>(null);
+  const venueList = academyVenues ?? venues;
+  const chooseAcademy = (slug: string) => {
+    setAcademy(slug);
+    set({ preferredStationId: "" }); // a venue of the other academy no longer applies
+    if (!slug || slug === academies[0]?.slug) { setAcademyVenues(null); return; }
+    fetch(`/api/public/venues?academy=${encodeURIComponent(slug)}`)
+      .then((r) => r.json())
+      .then((d: { id: string; name: string; nameAr?: string | null; nameFr?: string | null; wilayaFr?: string; wilayaAr?: string }[]) =>
+        Array.isArray(d) && setAcademyVenues(d.map((v) => ({
+          id: v.id,
+          name: (locale === "ar" ? v.nameAr : v.nameFr) || v.name,
+          wilaya: (locale === "ar" ? v.wilayaAr : v.wilayaFr) ?? "",
+        }))))
+      .catch(() => setAcademyVenues([]));
+  };
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
@@ -46,7 +69,7 @@ export function SquadRegistrationForm({ venues }: { venues: Venue[] }) {
       const res = await fetch("/api/public/squad-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, academy: academy || undefined }),
       });
       if (!res.ok) {
         // The API replies in English prose; map the status to a translated
@@ -81,6 +104,8 @@ export function SquadRegistrationForm({ venues }: { venues: Venue[] }) {
 
       <h3 className="mb-6 font-fsa-display text-2xl font-bold uppercase text-fsa-navy-900">{t("heading")}</h3>
 
+      <AcademyChoice academies={academies} value={academy} onChange={chooseAcademy} className="mb-6 text-fsa-navy-900" />
+
       <fieldset className="mb-6">
         <legend className="mb-3 text-sm font-bold uppercase tracking-wide text-fsa-heading-blue">{t("parentLegend")}</legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -107,7 +132,7 @@ export function SquadRegistrationForm({ venues }: { venues: Venue[] }) {
           <Field label={t("preferredLocation")} required>
             <select required value={form.preferredStationId} onChange={(e) => set({ preferredStationId: e.target.value })} className={inputClass}>
               <option value="">{t("preferredLocationPlaceholder")}</option>
-              {venues.map((v) => <option key={v.id} value={v.id}>{v.name} — {v.wilaya}</option>)}
+              {venueList.map((v) => <option key={v.id} value={v.id}>{v.name}{v.wilaya ? ` — ${v.wilaya}` : ""}</option>)}
             </select>
           </Field>
           <Field label={t("currentPlayingLevel")}><Input value={form.currentPlayingLevel} onChange={(e) => set({ currentPlayingLevel: e.target.value })} className={inputClass} /></Field>

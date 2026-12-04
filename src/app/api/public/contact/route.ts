@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { runInPublicAcademy, stationInAcademy } from "@/lib/academy";
 import { z } from "zod";
 import { isHoneypotTripped, isRateLimited } from "@/lib/public-form-guard";
 
@@ -18,7 +19,17 @@ const schema = z.object({
   website: z.string().optional(), // honeypot
 });
 
+/**
+ * The form says which academy the request is for ("Football ou Futsal ?");
+ * everything below runs in it. Read from a copy, so the handler reads its body
+ * as before.
+ */
 export async function POST(req: NextRequest) {
+  const { academy } = (await req.clone().json().catch(() => ({}))) as { academy?: unknown };
+  return runInPublicAcademy(academy, () => handle(req));
+}
+
+async function handle(req: NextRequest) {
   try {
     const body = await req.json();
     const parsed = schema.safeParse(body);
@@ -44,7 +55,8 @@ export async function POST(req: NextRequest) {
         source: "website_contact",
         leadType: "contact",
         programmeId: data.programmeId || null,
-        stationId: data.stationId || null,
+        // A venue of the other academy (a stale page) is dropped, not an error.
+        stationId: await stationInAcademy(data.stationId),
         statusId: defaultStatus?.id ?? null,
         extraData: JSON.stringify({ subject: data.subject, marketingConsent: !!data.marketingConsent }),
       },

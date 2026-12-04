@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { defaultAcademyId, resolveAcademyId } from "@/lib/academy-scope";
+import { defaultAcademyId, resolveAcademyId, runWithAcademy } from "@/lib/academy-scope";
 
 export { ACADEMY_COOKIE, runWithAcademy, withoutAcademyScope } from "@/lib/academy-scope";
 
@@ -107,4 +107,59 @@ export function withAcademyRole<U extends { role?: { id: string; name: string } 
   const { academyMemberships, ...rest } = user;
   const role = user.role?.name === "Super Admin" ? user.role : (academyMemberships?.[0]?.role ?? null);
   return { ...rest, role };
+}
+
+/** Active academies as the public site offers them: slug and name, in order. */
+export async function listPublicAcademies(): Promise<{ slug: string; name: string }[]> {
+  return db.academy.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } });
+}
+
+/**
+ * Runs a public request's work in the academy the visitor chose ("Football ou
+ * Futsal ?"), given by slug. A missing, unknown or inactive slug falls back to
+ * the default academy, so a page cached before the choice existed still works.
+ */
+export async function runInPublicAcademy<T>(slug: unknown, fn: () => Promise<T>): Promise<T> {
+  const academy = typeof slug === "string" && slug
+    ? await db.academy.findFirst({ where: { slug, isActive: true }, select: { id: true } })
+    : null;
+  const id = academy?.id ?? (await getActiveAcademyId());
+  return id ? runWithAcademy(id, fn) : fn();
+}
+
+/** A station id the visitor sent, if it belongs to the academy being worked in; else null. */
+export async function stationInAcademy(stationId: unknown): Promise<string | null> {
+  if (typeof stationId !== "string" || !stationId) return null;
+  return (await db.station.findUnique({ where: { id: stationId }, select: { id: true } }))?.id ?? null;
+}
+
+/**
+ * Copies an academy's configuration — never its data — into a new academy:
+ * pipeline stages, charge categories (the academy-wide ones; venue-specific
+ * ones belong to venues the new academy does not have), subscription plans and
+ * FIFA test names. The new academy starts working the same way and adjusts
+ * from there. Returns how many of each were copied.
+ */
+export async function copyAcademySetup(fromId: string, toId: string) {
+  const [statuses, categories, plans, tests] = await runWithAcademy(fromId, () =>
+    Promise.all([
+      db.leadStatus.findMany({ orderBy: { order: "asc" } }),
+      db.chargeCategory.findMany({ where: { stationId: null } }),
+      db.subscriptionPlan.findMany(),
+      db.fifaTest.findMany(),
+    ]),
+  );
+  await runWithAcademy(toId, async () => {
+    if (statuses.length) await db.leadStatus.createMany({ data: statuses.map(({ name, color, order, isDefault, isTerminal }) => ({ name, color, order, isDefault, isTerminal })) });
+    if (categories.length) await db.chargeCategory.createMany({ data: categories.map(({ name, color, isGlobal }) => ({ name, color, isGlobal })) });
+    if (plans.length) {
+      await db.subscriptionPlan.createMany({
+        data: plans.map(({ name, nameFr, nameAr, description, descriptionFr, descriptionAr, duration, durationType, price, color, isActive }) => ({
+          name, nameFr, nameAr, description, descriptionFr, descriptionAr, duration, durationType, price, color, isActive,
+        })),
+      });
+    }
+    if (tests.length) await db.fifaTest.createMany({ data: tests.map(({ position, attribute, slot, name, protocol }) => ({ position, attribute, slot, name, protocol })) });
+  });
+  return { stages: statuses.length, chargeCategories: categories.length, plans: plans.length, fifaTests: tests.length };
 }

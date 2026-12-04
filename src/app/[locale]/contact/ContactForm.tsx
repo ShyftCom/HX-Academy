@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AcademyChoice, usePublicAcademies } from "@/components/website/AcademyChoice";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FsaButton } from "@/components/website/buttons/FsaButton";
@@ -19,6 +20,8 @@ export function ContactForm() {
   const t = useTranslations("contact.form");
   const tErr = useTranslations("errors");
   const [form, setForm] = useState(EMPTY);
+  const academies = usePublicAcademies();
+  const [academy, setAcademy] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
@@ -29,7 +32,7 @@ export function ContactForm() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      const res = await fetch("/api/public/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const res = await fetch("/api/public/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, academy: academy || undefined }) });
       if (!res.ok) {
         // The API's own `message` is English prose; it is not surfaced. The
         // status code is all the client needs to pick a translated string.
@@ -58,6 +61,7 @@ export function ContactForm() {
     <form onSubmit={onSubmit} className="rounded-fsa-md border border-fsa-border bg-white p-6 sm:p-8">
       <input type="text" value={form.website} onChange={(e) => set({ website: e.target.value })} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
+      <AcademyChoice academies={academies} value={academy} onChange={setAcademy} className="mb-4 text-fsa-navy-900" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-fsa-navy-900">
           {t("firstName")} <span className="text-fsa-error">*</span>

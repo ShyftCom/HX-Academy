@@ -24,7 +24,7 @@ const MODULE_ORDER = [
   "reports", "calendar", "stations", "players", "leads", "summer_camp", "tickets",
   "subscriptions", "payments", "finance", "charges", "store", "orders", "hrm", "fifa", "affiliate",
   "website", "schedule", "contact", "applications", "file_requirements", "surveys",
-  "files", "activity_logs", "users", "roles", "affiliates", "settings",
+  "files", "activity_logs", "users", "roles", "affiliates", "academies", "settings",
 ];
 const moduleRank = (m: string) => { const i = MODULE_ORDER.indexOf(m); return i === -1 ? MODULE_ORDER.length : i; };
 

@@ -118,6 +118,8 @@ export const PERMISSIONS = {
   FIFA_EVALUATE: "fifa:evaluate",
   /** Name the tests, and delete an evaluation entered by mistake. */
   FIFA_MANAGE: "fifa:manage",
+  /** Create academies (launching Futsal) and rename them. Never seeded onto a role: Super Admin only. */
+  ACADEMIES_MANAGE: "academies:manage",
   /** Add/edit staff, record attendance, decide leave, run payroll. */
   HRM_MANAGE: "hrm:manage",
   AFFILIATE_VIEW: "affiliate:view",

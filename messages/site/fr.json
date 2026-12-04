@@ -98,7 +98,8 @@
     "preferNotToSay": "Je préfère ne pas répondre",
     "male": "Masculin",
     "female": "Féminin",
-    "currency": "DA"
+    "currency": "DA",
+    "academyChoice": "Académie"
   },
   "contact": {
     "heroTitle": "Nous contacter",

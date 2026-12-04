@@ -64,7 +64,8 @@
     "hrm_roles": "Roles & access",
     "ai_connections": "Claude (AI)",
     "api_connectors": "API Connectors",
-    "fifa": "FIFA cards"
+    "fifa": "FIFA cards",
+    "academies": "Academies"
   },
   "actions": {
     "save": "Save",
@@ -806,6 +807,7 @@
       "users": "Users",
       "roles": "Roles & Permissions",
       "affiliates": "Affiliates (admin)",
+      "academies": "Academies",
       "settings": "Settings"
     },
     "perm_actions": {
@@ -1031,6 +1033,24 @@
       "tests_saved": "Tests saved"
     },
     "dashboard_no_figures": "No figures for your role",
-    "dashboard_no_figures_body": "Use the menu to open the modules you have access to."
+    "dashboard_no_figures_body": "Use the menu to open the modules you have access to.",
+    "academies": {
+      "title": "Academies",
+      "subtitle": "The spaces on the platform. Each academy keeps its own data.",
+      "create": "Create an academy",
+      "default": "Default",
+      "rename": "Rename",
+      "renamed": "Academy renamed",
+      "counts": "{{members}} staff · {{players}} players · {{leads}} leads",
+      "name": "Name",
+      "slug": "Identifier",
+      "slug_hint": "Lowercase letters, digits and hyphens. Cannot change later.",
+      "copy_from": "Copy the setup from",
+      "copy_none": "Copy nothing (start empty)",
+      "copy_hint": "Pipeline stages, charge categories, subscription plans and FIFA tests. No data (players, leads, charges…) is copied.",
+      "after_create": "Next: switch to the new academy with the top-bar selector, create its stations, then add its staff from HR. The public forms will then offer the academy choice.",
+      "created": "Academy created",
+      "created_copied": "Academy created: {{stages}} stages, {{chargeCategories}} categories, {{plans}} plans and {{fifaTests}} tests copied"
+    }
   }
 }

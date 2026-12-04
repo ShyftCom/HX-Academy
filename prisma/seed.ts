@@ -119,6 +119,7 @@ async function main() {
     { name: "fifa:view", module: "fifa", action: "view", description: "See players' FIFA cards and evaluation history" },
     { name: "fifa:evaluate", module: "fifa", action: "evaluate", description: "Record a FIFA card evaluation" },
     { name: "fifa:manage", module: "fifa", action: "manage", description: "Name the FIFA tests and delete an evaluation" },
+    { name: "academies:manage", module: "academies", action: "manage", description: "Create academies (e.g. launch Futsal) and rename them" },
     { name: "hrm:view", module: "hrm", action: "view", description: "Open HR (staff, attendance, leave, payroll)" },
     { name: "hrm:manage", module: "hrm", action: "manage", description: "Add staff, record attendance, decide leave, run payroll" },
     { name: "affiliate:view", module: "affiliate", action: "view", description: "Open My affiliation" },
@@ -150,7 +151,7 @@ async function main() {
   // until a Super Admin deliberately ticks them in Roles & access.
   // FIFA too: the spec gives Admin those rights only "selon droits", with
   // nothing granted by default (Staff get view/evaluate below).
-  const SUPER_ADMIN_ONLY = new Set(["finance:overview", "charges:edit", "charges:delete", "fifa:view", "fifa:evaluate", "fifa:manage"]);
+  const SUPER_ADMIN_ONLY = new Set(["finance:overview", "charges:edit", "charges:delete", "fifa:view", "fifa:evaluate", "fifa:manage", "academies:manage"]);
 
   const permissions: Record<string, any> = {};
   for (const p of permissionData) {

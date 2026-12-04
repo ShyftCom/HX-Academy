@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
+import { Building2,
   Activity, Banknote, BarChart3, Bell, Bot, CalendarDays, CalendarOff, ClipboardList,
   CreditCard, FileText, Folder, Globe, Handshake, ImagePlay, Inbox, Layers,
   LayoutDashboard, Link2, MapPin, MessagesSquare, Navigation, Package, Palette,
@@ -189,6 +189,8 @@ export const NAV_SECTIONS: NavSection[] = [
           { tKey: "affiliates", href: "/dashboard/affiliates", icon: Link2, permission: PERMISSIONS.AFFILIATES_MANAGE },
         ],
       },
+      // Super Admin: the academy spaces (launching Futsal).
+      { tKey: "academies", href: "/dashboard/academies", icon: Building2, permission: PERMISSIONS.ACADEMIES_MANAGE },
       { tKey: "ai_connections", href: "/dashboard/ai", icon: Bot, permission: [PERMISSIONS.AI_CONNECT, PERMISSIONS.AI_MANAGE] },
       { tKey: "branding", href: "/dashboard/branding", icon: Palette, permission: PERMISSIONS.SETTINGS_VIEW },
       { tKey: "api_connectors", href: "/dashboard/settings/connectors", icon: Zap, permission: PERMISSIONS.SETTINGS_VIEW },

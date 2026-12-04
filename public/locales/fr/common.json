@@ -64,7 +64,8 @@
     "hrm_roles": "Rôles & accès",
     "ai_connections": "Claude (IA)",
     "api_connectors": "Connecteurs API",
-    "fifa": "Cartes FIFA"
+    "fifa": "Cartes FIFA",
+    "academies": "Académies"
   },
   "actions": {
     "save": "Enregistrer",
@@ -811,6 +812,7 @@
       "users": "Utilisateurs",
       "roles": "Rôles & Permissions",
       "affiliates": "Affiliés (gestion)",
+      "academies": "Académies",
       "settings": "Paramètres"
     },
     "perm_actions": {
@@ -1036,6 +1038,24 @@
       "tests_saved": "Tests enregistrés"
     },
     "dashboard_no_figures": "Aucun indicateur pour votre rôle",
-    "dashboard_no_figures_body": "Utilisez le menu pour ouvrir les modules auxquels vous avez accès."
+    "dashboard_no_figures_body": "Utilisez le menu pour ouvrir les modules auxquels vous avez accès.",
+    "academies": {
+      "title": "Académies",
+      "subtitle": "Les espaces de la plateforme. Chaque académie garde ses propres données.",
+      "create": "Créer une académie",
+      "default": "Par défaut",
+      "rename": "Renommer",
+      "renamed": "Académie renommée",
+      "counts": "{{members}} membre(s) du personnel · {{players}} joueur(s) · {{leads}} lead(s)",
+      "name": "Nom",
+      "slug": "Identifiant",
+      "slug_hint": "Lettres minuscules, chiffres et tirets. Ne change plus ensuite.",
+      "copy_from": "Copier la configuration de",
+      "copy_none": "Ne rien copier (démarrer vide)",
+      "copy_hint": "Étapes du pipeline, catégories de charges, formules d'abonnement et tests FIFA. Aucune donnée (joueurs, leads, charges…) n'est copiée.",
+      "after_create": "Ensuite : passez dans la nouvelle académie avec le sélecteur du haut, créez ses stations, puis ajoutez son personnel depuis Gestion RH. Les formulaires publics proposeront alors le choix de l'académie.",
+      "created": "Académie créée",
+      "created_copied": "Académie créée : {{stages}} étapes, {{chargeCategories}} catégories, {{plans}} formules et {{fifaTests}} tests copiés"
+    }
   }
 }

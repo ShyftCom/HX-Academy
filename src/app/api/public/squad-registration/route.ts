@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { runInPublicAcademy, stationInAcademy } from "@/lib/academy";
 import { z } from "zod";
 import { isHoneypotTripped, isRateLimited } from "@/lib/public-form-guard";
 
@@ -23,7 +24,17 @@ const schema = z.object({
   website: z.string().optional(), // honeypot
 });
 
+/**
+ * The form says which academy the request is for ("Football ou Futsal ?");
+ * everything below runs in it. Read from a copy, so the handler reads its body
+ * as before.
+ */
 export async function POST(req: NextRequest) {
+  const { academy } = (await req.clone().json().catch(() => ({}))) as { academy?: unknown };
+  return runInPublicAcademy(academy, () => handle(req));
+}
+
+async function handle(req: NextRequest) {
   try {
     const body = await req.json();
     const parsed = schema.safeParse(body);
@@ -40,6 +51,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Too many requests, please try again later" }, { status: 429 });
     }
 
+    // The venue is required and must be one of the chosen academy's.
+    const stationId = await stationInAcademy(data.preferredStationId);
+    if (!stationId) return NextResponse.json({ error: "Station is required", code: "station_required" }, { status: 400 });
+
     const defaultStatus = (await db.leadStatus.findFirst({ where: { isDefault: true } })) ?? (await db.leadStatus.findFirst({ orderBy: { order: "asc" } }));
 
     const lead = await db.lead.create({
@@ -54,7 +69,7 @@ export async function POST(req: NextRequest) {
         notes: data.message ?? null,
         source: "website_squad_registration",
         leadType: "squad_registration",
-        stationId: data.preferredStationId,
+        stationId,
         statusId: defaultStatus?.id ?? null,
         extraData: JSON.stringify({
           gender: data.gender ?? null,
